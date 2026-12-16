@@ -11,7 +11,7 @@ go build -o liveadk-demo ./cmd/01-liveadk-demo
 ## Run
 
 ```bash
-GOOGLE_API_KEY=<your-api-key> go run ./cmd/01-liveadk-demo
+GEMINI_API_KEY=<your-api-key> go run ./cmd/01-liveadk-demo
 ```
 
 Open `http://localhost:8081` in your browser to access the UI.
@@ -21,8 +21,9 @@ Open `http://localhost:8081` in your browser to access the UI.
 | Environment variable | Default | Description |
 |---|---|---|
 | `PORT` | `8080` | HTTP server listen port |
-| `MODEL_NAME` | `gemini-3.8-live` | Gemini model name |
-| `GOOGLE_API_KEY` | (required) | Google Generative AI API key |
+| `MODEL_NAME` | `gemini-4-live` | Gemini model name |
+| `GEMINI_API_KEY` | (required) | Google Generative AI API key |
+| `TAVILY_API_KEY` | (required) | Tavily Search API key |
 | `BASE_PATH` | `/` | Base path for routes behind a reverse proxy |
 
 ### Working model name

@@ -16,13 +16,16 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 
 	"github.com/siuyin/dflt"
 
@@ -42,10 +45,10 @@ func main() {
 	log.SetOutput(os.Stdout)
 	ctx := context.Background()
 
-	modelName := dflt.EnvString("MODEL_NAME", "gemini-3.8-live")
+	modelName := dflt.EnvString("MODEL_NAME", "gemini-4-live")
 
 	model, err := gemini.NewModel(ctx, modelName, &genai.ClientConfig{
-		APIKey: os.Getenv("GOOGLE_API_KEY"),
+		APIKey: os.Getenv("GEMINI_API_KEY"),
 	})
 	if err != nil {
 		log.Fatalf("Failed to create model: %v", err)
@@ -54,6 +57,21 @@ func main() {
 	type EmptyArgs struct{}
 	type MessageResult struct {
 		Message string `json:"message"`
+	}
+
+	type TavilySearchArgs struct {
+		Query string `json:"query"`
+	}
+
+	type TavilyResult struct {
+		Title   string `json:"title"`
+		URL     string `json:"url"`
+		Content string `json:"content"`
+	}
+
+	type TavilyResponse struct {
+		Results []TavilyResult `json:"results"`
+		Answer  string         `json:"answer"`
 	}
 
 	cameraTool, err := functiontool.New(functiontool.Config{
@@ -67,6 +85,49 @@ func main() {
 		log.Fatalf("Failed to create camera tool: %v", err)
 	}
 
+	tavilyTool, err := functiontool.New(functiontool.Config{
+		Name:        "tavily_search",
+		Description: "Search the web using Tavily to find current information.",
+	}, func(ctx agent.Context, args TavilySearchArgs) (string, error) {
+		apiKey := os.Getenv("TAVILY_API_KEY")
+		if apiKey == "" {
+			return "", fmt.Errorf("TAVILY_API_KEY not set")
+		}
+
+		reqBody, err := json.Marshal(map[string]any{
+			"api_key": apiKey,
+			"query":   args.Query,
+		})
+		if err != nil {
+			return "", fmt.Errorf("failed to marshal request: %w", err)
+		}
+
+		resp, err := http.Post("https://api.tavily.com/search", "application/json", bytes.NewReader(reqBody))
+		if err != nil {
+			return "", fmt.Errorf("tavily search request failed: %w", err)
+		}
+		defer resp.Body.Close()
+
+		if resp.StatusCode != http.StatusOK {
+			return "", fmt.Errorf("tavily search failed with status %d", resp.StatusCode)
+		}
+
+		var tavilyResp TavilyResponse
+		if err := json.NewDecoder(resp.Body).Decode(&tavilyResp); err != nil {
+			return "", fmt.Errorf("failed to decode tavily response: %w", err)
+		}
+
+		var sb strings.Builder
+		sb.WriteString(fmt.Sprintf("Tavily search results for %q:\n", args.Query))
+		for _, r := range tavilyResp.Results {
+			sb.WriteString(fmt.Sprintf("- %s: %s (%s)\n", r.Title, r.Content, r.URL))
+		}
+		return sb.String(), nil
+	})
+	if err != nil {
+		log.Fatalf("Failed to create tavily search tool: %v", err)
+	}
+
 	a, err := llmagent.New(llmagent.Config{
 		Name:        "bidi-demo",
 		Model:       model,
@@ -74,6 +135,7 @@ func main() {
 		Instruction: "You are a real-time voice assistant.",
 		Tools: []tool.Tool{
 			cameraTool,
+			tavilyTool,
 		},
 	})
 	if err != nil {
