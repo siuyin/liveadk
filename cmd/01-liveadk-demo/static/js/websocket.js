@@ -3,7 +3,7 @@
 import { addConsoleEntry, addSystemMessage, updateConnectionStatus } from "./ui.js";
 
 export const userId = "demo-user";
-export let sessionId = "fixed-demo-session";
+export let sessionId = "demo-session-" + Math.random().toString(36).substring(7);
 export let is_audio = false;
 export let audioBuffer = [];
 let websocketInstance = null;
