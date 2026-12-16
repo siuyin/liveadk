@@ -3,6 +3,7 @@ module github.com/siuyin/liveadk
 go 1.26.10
 
 require (
+	github.com/siuyin/dflt v0.0.0-20230329062002-0475f4d54412
 	google.golang.org/adk/v2 v2.9.2
 	google.golang.org/genai v1.77.0
 )

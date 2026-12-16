@@ -24,6 +24,8 @@ import (
 	"path/filepath"
 	"runtime"
 
+	"github.com/siuyin/dflt"
+
 	"google.golang.org/genai"
 
 	"google.golang.org/adk/v2/agent"
@@ -34,7 +36,6 @@ import (
 	"google.golang.org/adk/v2/session"
 	"google.golang.org/adk/v2/tool"
 	"google.golang.org/adk/v2/tool/functiontool"
-	"google.golang.org/adk/v2/tool/geminitool"
 )
 
 func main() {
@@ -70,7 +71,6 @@ func main() {
 		Description: "Agent optimized for real-time bidirectional streaming.",
 		Instruction: "You are a real-time voice assistant.",
 		Tools: []tool.Tool{
-			geminitool.GoogleSearch{},
 			cameraTool,
 		},
 	})
@@ -99,6 +99,8 @@ func main() {
 		}
 	})
 
-	fmt.Println("Serving UI on http://localhost:8081")
-	log.Fatal(http.ListenAndServe(":8081", nil))
+	port := dflt.EnvString("PORT", "8080")
+
+	fmt.Printf("Serving UI on http://localhost:%s\n", port)
+	log.Fatal(http.ListenAndServe(":"+port, nil))
 }
