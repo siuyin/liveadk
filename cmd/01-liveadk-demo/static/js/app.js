@@ -2,6 +2,8 @@
  * app.js: JS code for the ADK Gemini Live API Toolkit demo app.
  */
 
+import { cleanCJKSpaces, formatTimestamp, sanitizeEventForDisplay } from "./utils.js";
+
 /**
  * WebSocket handling
  */
@@ -84,33 +86,7 @@ let lastAgentBubbleElement = null;
 let inputTranscriptionFinished = false; // Track if input transcription is complete for this turn
 let hasOutputTranscriptionInTurn = false; // Track if output transcription delivered the response
 
-// Helper function to clean spaces between CJK characters
-// Removes spaces between Japanese/Chinese/Korean characters while preserving spaces around Latin text
-function cleanCJKSpaces(text) {
-  // CJK Unicode ranges: Hiragana, Katakana, Kanji, CJK Unified Ideographs, Fullwidth forms
-  const cjkPattern = /[\u3000-\u303f\u3040-\u309f\u30a0-\u30ff\u4e00-\u9faf\uff00-\uffef]/;
-
-  // Remove spaces between two CJK characters
-  return text.replace(/(\S)\s+(?=\S)/g, (match, char1) => {
-    // Get the character after the space(s)
-    const nextCharMatch = text.match(new RegExp(char1 + '\\s+(.)', 'g'));
-    if (nextCharMatch && nextCharMatch.length > 0) {
-      const char2 = nextCharMatch[0].slice(-1);
-      // If both characters are CJK, remove the space
-      if (cjkPattern.test(char1) && cjkPattern.test(char2)) {
-        return char1;
-      }
-    }
-    return match;
-  });
-}
-
 // Console logging functionality
-function formatTimestamp() {
-  const now = new Date();
-  return now.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3 });
-}
-
 function addConsoleEntry(type, content, data = null, emoji = null, author = null, isAudio = false) {
   // Skip audio events if checkbox is unchecked
   if (isAudio && !showAudioEventsCheckbox.checked) {
@@ -308,32 +284,6 @@ function appendMessage(element) {
   } else {
     messagesDiv.appendChild(element);
   }
-}
-
-// Sanitize event data for console display (replace large audio data with summary)
-function sanitizeEventForDisplay(event) {
-  // Deep clone the event object
-  const sanitized = JSON.parse(JSON.stringify(event));
-
-  // Check for audio data in content.parts
-  if (sanitized.content && sanitized.content.parts) {
-    sanitized.content.parts = sanitized.content.parts.map(part => {
-      if (part.inlineData && part.inlineData.data) {
-        // Calculate byte size (base64 string length / 4 * 3, roughly)
-        const byteSize = Math.floor(part.inlineData.data.length * 0.75);
-        return {
-          ...part,
-          inlineData: {
-            ...part.inlineData,
-            data: `(${byteSize.toLocaleString()} bytes)`
-          }
-        };
-      }
-      return part;
-    });
-  }
-
-  return sanitized;
 }
 
 // WebSocket handlers

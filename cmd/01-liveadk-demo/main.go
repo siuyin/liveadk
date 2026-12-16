@@ -101,8 +101,13 @@ func main() {
 		}
 	})
 
-	port := dflt.EnvString("PORT", "8080")
+	port := getPort()
 
 	fmt.Printf("Serving UI on http://localhost:%s\n", port)
 	log.Fatal(http.ListenAndServe(":"+port, nil))
+}
+
+// getPort returns the HTTP listen port from the PORT env var, defaulting to 8080.
+func getPort() string {
+	return dflt.EnvString("PORT", "8080")
 }

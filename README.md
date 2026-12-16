@@ -1,0 +1,86 @@
+# Live ADK Agent Demo
+
+Real-time bidirectional streaming AI agent using Google ADK Go with a simple web UI for transcription display and session control.
+
+## Setup
+
+```bash
+go build -o liveadk-demo ./cmd/01-liveadk-demo
+```
+
+## Run
+
+```bash
+GOOGLE_API_KEY=<your-api-key> go run ./cmd/01-liveadk-demo
+```
+
+Open `http://localhost:8081` in your browser to access the UI.
+
+## Configuration
+
+| Environment variable | Default | Description |
+|---|---|---|
+| `PORT` | `8080` | HTTP server listen port |
+| `MODEL_NAME` | `gemini-3.1-flash-live-preview` | Gemini model name |
+| `GOOGLE_API_KEY` | (required) | Google Generative AI API key |
+| `BASE_PATH` | `/` | Base path for routes behind a reverse proxy |
+
+### Working model name
+
+The tested working model  is `gemini-3.1-flash-live-preview`. Override with `MODEL_NAME` if needed.
+
+## Commands
+
+```bash
+# Build
+go build -o liveadk-demo ./cmd/01-liveadk-demo
+
+# Run
+go run ./cmd/01-liveadk-demo
+
+# Go tests
+go test ./...
+
+# Go vet
+go vet ./...
+
+# JavaScript tests
+cd cmd/01-liveadk-demo && npm install && npm test
+
+# Playwright E2E tests
+cd cmd/01-liveadk-demo/playwright && npm install && npx playwright test
+
+```
+
+## Testing
+
+### Go tests
+
+Run all Go tests:
+
+```bash
+go test ./...
+```
+
+Run Go tests for the demo package only:
+
+```bash
+go test ./cmd/01-liveadk-demo/... -v
+```
+
+### JavaScript tests
+
+JS unit tests live under `cmd/01-liveadk-demo/utils.test.js` and run with vitest:
+
+```bash
+cd cmd/01-liveadk-demo && npm install && npm test
+```
+
+They cover the pure helpers extracted from `app.js` (`cleanCJKSpaces`, `formatTimestamp`, `sanitizeEventForDisplay`) into `static/js/utils.js`.
+
+## Code organization
+
+- `internal/` - reusable packages (`config`, `agent`, `server`)
+- `cmd/01-liveadk-demo/` - application entry (`main.go`) and embedded assets (`assets/`)
+
+See `AGENTS.md` for full project conventions.
