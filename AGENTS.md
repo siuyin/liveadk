@@ -48,6 +48,7 @@ cd cmd/01-liveadk-demo/playwright && npm install && npx playwright test
 - Package names match directory names
 - Exported functions have tests in `*_test.go`
 - Error strings: lowercase, no trailing punctuation, wrapped once with `%w`
+- Remove any output binary after building it (do not leave `liveadk-demo` or similar artifacts in the repo)
 
 ### JavaScript
 
