@@ -36,3 +36,4 @@ e2e/.bin/
 !.env.example
 
 test_audio*
+tmp/
