@@ -26,6 +26,7 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/siuyin/dflt"
 
@@ -60,6 +61,7 @@ func main() {
 
 	registerStaticRoutes()
 	registerRunLiveRoute(ss, a)
+	registerTimeRoute()
 
 	port := getPort()
 
@@ -197,12 +199,33 @@ func registerStaticRoutes() {
 
 // registerRunLiveRoute registers the bidirectional run_live WebSocket handler.
 func registerRunLiveRoute(ss session.Service, a agent.Agent) {
-	controller := controllers.NewRuntimeAPIController(ss, nil, agent.NewSingleLoader(a), nil, 0, runner.PluginConfig{}, true)
+	controller := controllers.NewRuntimeAPIControllerWithConfig(controllers.RuntimeAPIControllerConfig{
+		SessionService:    ss,
+		MemoryService:     nil,
+		AgentLoader:       agent.NewSingleLoader(a),
+		ArtifactService:   nil,
+		SSETimeout:        0,
+		PluginConfig:      runner.PluginConfig{},
+		AutoCreateSession: true,
+	})
 
 	http.HandleFunc("/run_live", func(w http.ResponseWriter, req *http.Request) {
 		if err := controller.RunLiveHandler(w, req); err != nil {
 			log.Printf("run live handler failed: %v", err)
 		}
+	})
+}
+
+// registerTimeRoute registers the /time endpoint returning current UTC time as JSON.
+func registerTimeRoute() {
+	http.HandleFunc("/time", timeHandler)
+}
+
+// timeHandler writes the current UTC time as a JSON payload.
+func timeHandler(w http.ResponseWriter, req *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]string{
+		"utc": time.Now().UTC().Format(time.RFC3339),
 	})
 }
 
