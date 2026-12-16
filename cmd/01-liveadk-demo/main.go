@@ -18,13 +18,13 @@ package main
 import (
 	"bytes"
 	"context"
+	"embed"
 	"encoding/json"
 	"fmt"
+	"io/fs"
 	"log"
 	"net/http"
 	"os"
-	"path/filepath"
-	"runtime"
 	"strings"
 
 	"github.com/siuyin/dflt"
@@ -33,6 +33,7 @@ import (
 
 	"google.golang.org/adk/v2/agent"
 	"google.golang.org/adk/v2/agent/llmagent"
+	"google.golang.org/adk/v2/model"
 	"google.golang.org/adk/v2/model/gemini"
 	"google.golang.org/adk/v2/runner"
 	"google.golang.org/adk/v2/server/adkrest/controllers"
@@ -41,57 +42,92 @@ import (
 	"google.golang.org/adk/v2/tool/functiontool"
 )
 
+//go:embed static
+var staticFiles embed.FS
+
 func main() {
 	log.SetOutput(os.Stdout)
 	ctx := context.Background()
 
 	modelName := dflt.EnvString("MODEL_NAME", "gemini-4-live")
 
-	model, err := gemini.NewModel(ctx, modelName, &genai.ClientConfig{
+	model := newModelMust(ctx, modelName)
+	cameraTool := newCameraToolMust()
+	tavilyTool := newTavilySearchToolMust()
+	a := newAgentMust(model, cameraTool, tavilyTool)
+
+	ss := session.InMemoryService()
+
+	registerStaticRoutes()
+	registerRunLiveRoute(ss, a)
+
+	port := getPort()
+
+	fmt.Printf("Serving UI on http://localhost:%s\n", port)
+	log.Fatal(http.ListenAndServe(":"+port, nil))
+}
+
+// newModelMust creates the Gemini model from the given model name, exiting on failure.
+func newModelMust(ctx context.Context, modelName string) model.LLM {
+	m, err := gemini.NewModel(ctx, modelName, &genai.ClientConfig{
 		APIKey: os.Getenv("GEMINI_API_KEY"),
 	})
 	if err != nil {
-		log.Fatalf("Failed to create model: %v", err)
+		log.Fatalf("failed to create model: %v", err)
 	}
+	return m
+}
 
-	type EmptyArgs struct{}
-	type MessageResult struct {
-		Message string `json:"message"`
-	}
+// emptyArgs is the argument type for the camera toggle tool.
+type emptyArgs struct{}
 
-	type TavilySearchArgs struct {
-		Query string `json:"query"`
-	}
+// messageResult is the result type for the camera toggle tool.
+type messageResult struct {
+	Message string `json:"message"`
+}
 
-	type TavilyResult struct {
-		Title   string `json:"title"`
-		URL     string `json:"url"`
-		Content string `json:"content"`
-	}
-
-	type TavilyResponse struct {
-		Results []TavilyResult `json:"results"`
-		Answer  string         `json:"answer"`
-	}
-
-	cameraTool, err := functiontool.New(functiontool.Config{
+// newCameraToolMust creates the camera toggle tool, exiting on failure.
+func newCameraToolMust() tool.Tool {
+	t, err := functiontool.New(functiontool.Config{
 		Name:        "camera_toggle",
 		Description: "Turns the camera on or off.",
-	}, func(ctx agent.Context, args EmptyArgs) (MessageResult, error) {
+	}, func(ctx agent.Context, args emptyArgs) (messageResult, error) {
 		fmt.Println("Camera tool was called!")
-		return MessageResult{Message: "Camera tool called successfully!"}, nil
+		return messageResult{Message: "Camera tool called successfully!"}, nil
 	})
 	if err != nil {
-		log.Fatalf("Failed to create camera tool: %v", err)
+		log.Fatalf("failed to create camera tool: %v", err)
 	}
+	return t
+}
 
-	tavilyTool, err := functiontool.New(functiontool.Config{
+// tavilySearchArgs is the argument type for the tavily search tool.
+type tavilySearchArgs struct {
+	Query string `json:"query"`
+}
+
+// tavilyResult is a single tavily search result.
+type tavilyResult struct {
+	Title   string `json:"title"`
+	URL     string `json:"url"`
+	Content string `json:"content"`
+}
+
+// tavilyResponse is the tavily search API response.
+type tavilyResponse struct {
+	Results []tavilyResult `json:"results"`
+	Answer  string         `json:"answer"`
+}
+
+// newTavilySearchToolMust creates the tavily web search tool, exiting on failure.
+func newTavilySearchToolMust() tool.Tool {
+	t, err := functiontool.New(functiontool.Config{
 		Name:        "tavily_search",
 		Description: "Search the web using Tavily to find current information.",
-	}, func(ctx agent.Context, args TavilySearchArgs) (string, error) {
+	}, func(ctx agent.Context, args tavilySearchArgs) (string, error) {
 		apiKey := os.Getenv("TAVILY_API_KEY")
 		if apiKey == "" {
-			return "", fmt.Errorf("TAVILY_API_KEY not set")
+			return "", fmt.Errorf("tavily API key not set")
 		}
 
 		reqBody, err := json.Marshal(map[string]any{
@@ -99,7 +135,7 @@ func main() {
 			"query":   args.Query,
 		})
 		if err != nil {
-			return "", fmt.Errorf("failed to marshal request: %w", err)
+			return "", fmt.Errorf("failed to marshal tavily request: %w", err)
 		}
 
 		resp, err := http.Post("https://api.tavily.com/search", "application/json", bytes.NewReader(reqBody))
@@ -112,7 +148,7 @@ func main() {
 			return "", fmt.Errorf("tavily search failed with status %d", resp.StatusCode)
 		}
 
-		var tavilyResp TavilyResponse
+		var tavilyResp tavilyResponse
 		if err := json.NewDecoder(resp.Body).Decode(&tavilyResp); err != nil {
 			return "", fmt.Errorf("failed to decode tavily response: %w", err)
 		}
@@ -125,12 +161,16 @@ func main() {
 		return sb.String(), nil
 	})
 	if err != nil {
-		log.Fatalf("Failed to create tavily search tool: %v", err)
+		log.Fatalf("failed to create tavily search tool: %v", err)
 	}
+	return t
+}
 
+// newAgentMust creates the LLM agent with the given model and tools, exiting on failure.
+func newAgentMust(m model.LLM, cameraTool, tavilyTool tool.Tool) agent.Agent {
 	a, err := llmagent.New(llmagent.Config{
 		Name:        "bidi-demo",
-		Model:       model,
+		Model:       m,
 		Description: "Agent optimized for real-time bidirectional streaming.",
 		Instruction: "You are a real-time voice assistant.",
 		Tools: []tool.Tool{
@@ -139,34 +179,31 @@ func main() {
 		},
 	})
 	if err != nil {
-		log.Fatalf("Failed to create agent: %v", err)
+		log.Fatalf("failed to create agent: %v", err)
 	}
+	return a
+}
 
-	// Create runner
-	ss := session.InMemoryService()
-
-	_, filename, _, ok := runtime.Caller(0)
-	if !ok {
-		log.Fatal("No caller information")
+// registerStaticRoutes serves the embedded static assets.
+func registerStaticRoutes() {
+	staticContent, err := fs.Sub(staticFiles, "static")
+	if err != nil {
+		log.Fatalf("failed to create static sub-filesystem: %v", err)
 	}
-	staticDir := filepath.Join(filepath.Dir(filename), "static")
-	fs := http.FileServer(http.Dir(staticDir))
-	http.Handle("/", fs)
-	http.Handle("/static/", http.StripPrefix("/static/", fs))
+	fileServer := http.FileServer(http.FS(staticContent))
+	http.Handle("/", fileServer)
+	http.Handle("/static/", http.StripPrefix("/static/", fileServer))
+}
 
+// registerRunLiveRoute registers the bidirectional run_live WebSocket handler.
+func registerRunLiveRoute(ss session.Service, a agent.Agent) {
 	controller := controllers.NewRuntimeAPIController(ss, nil, agent.NewSingleLoader(a), nil, 0, runner.PluginConfig{}, true)
 
 	http.HandleFunc("/run_live", func(w http.ResponseWriter, req *http.Request) {
-		err := controller.RunLiveHandler(w, req)
-		if err != nil {
-			log.Printf("RunLiveHandler failed: %v", err)
+		if err := controller.RunLiveHandler(w, req); err != nil {
+			log.Printf("run live handler failed: %v", err)
 		}
 	})
-
-	port := getPort()
-
-	fmt.Printf("Serving UI on http://localhost:%s\n", port)
-	log.Fatal(http.ListenAndServe(":"+port, nil))
 }
 
 // getPort returns the HTTP listen port from the PORT env var, defaulting to 8080.
