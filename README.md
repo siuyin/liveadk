@@ -21,7 +21,7 @@ Open `http://localhost:8081` in your browser to access the UI.
 | Environment variable | Default | Description |
 |---|---|---|
 | `PORT` | `8080` | HTTP server listen port |
-| `MODEL_NAME` | `gemini-3.1-flash-live-preview` | Gemini model name |
+| `MODEL_NAME` | `gemini-3.8-live` | Gemini model name |
 | `GOOGLE_API_KEY` | (required) | Google Generative AI API key |
 | `BASE_PATH` | `/` | Base path for routes behind a reverse proxy |
 
