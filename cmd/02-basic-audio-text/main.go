@@ -76,13 +76,15 @@ func main() {
 	}
 
 	s, err := svr.New(svr.Options{
-		AppName:        appName,
-		BasePath:       conf.BasePath,
-		UserID:         conf.UserID,
-		Static:         static,
-		Shared:         assets.FS(),
-		SessionService: session.InMemoryService(),
-		Agent:          a,
+		AppName:           appName,
+		BasePath:          conf.BasePath,
+		UserID:            conf.UserID,
+		Voice:             dflt.EnvString("LIVEAGENT_VOICE", "Elio"),
+		Static:            static,
+		Shared:            assets.FS(),
+		SessionService:    session.InMemoryService(),
+		AutoCreateSession: true,
+		Agent:             a,
 	})
 	if err != nil {
 		log.Fatalf("create server: %v", err)

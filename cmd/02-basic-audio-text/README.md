@@ -26,6 +26,7 @@ cd internal/assets && npm install && npm test
 | `MODEL_NAME` | `gemini-4-live` | Gemini model used by the agent |
 | `BASE_PATH` | `/` | URL prefix for all routes, for reverse proxies (e.g. `/live/`) |
 | `USER_ID` | `demo-user` | User id sent to the live agent |
+| `LIVEAGENT_VOICE` | `Elio` | Prebuilt voice name for agent speech output |
 | `GEMINI_API_KEY` | (required) | Google Generative AI API key |
 | `TAVILY_API_KEY` | (required) | Tavily Search API key (web search tool) |
 
@@ -123,6 +124,20 @@ as binary 16-bit PCM (16 kHz capture, 24 kHz playback); text and events are JSON
 | `<basePath>` / `<basePath>index.html` | Rendered UI with injected config |
 | `<basePath>*` | Embedded static assets (`js/`, `style.css`) |
 | `<basePath>run_live` | Bidirectional ADK streaming WebSocket |
+
+## Voice
+
+The agent's prebuilt output voice is set via the `LIVEAGENT_VOICE` environment
+variable, defaulting to `Elio`. It is passed to the Gemini Live API through
+`SpeechConfig.VoiceConfig.PrebuiltVoiceConfig.VoiceName`:
+
+```bash
+LIVEAGENT_VOICE=Elio go run ./cmd/02-basic-audio-text
+```
+
+Supported voice names are Gemini Live prebuilt voices (e.g. `Aoede`, `Charon`,
+`Fenrir`, `Kore`, `Puck`, `Zephyr`, `Elio`). Set `LIVEAGENT_VOICE=` to use the
+Gemini default voice.
 
 ## Reverse Proxy (nginx)
 
