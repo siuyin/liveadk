@@ -327,7 +327,6 @@ startBtn.addEventListener("click", async () => {
     startBtn.classList.remove("active");
     startBtn.textContent = "🎤 Start Voice Session";
     updateConnectionStatus(true, "Connected");
-    addSystemMessage("Audio streaming stopped");
     return;
   }
 
