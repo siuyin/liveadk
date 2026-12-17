@@ -18,14 +18,18 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"embed"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"html/template"
 	"io/fs"
 	"log"
 	"net/http"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/siuyin/dflt"
 
@@ -42,6 +46,8 @@ import (
 	"google.golang.org/adk/v2/tool/functiontool"
 )
 
+const appName = "basic-audio-text"
+
 //go:embed web
 var webFiles embed.FS
 
@@ -56,12 +62,15 @@ func main() {
 
 	ss := session.InMemoryService()
 
-	registerStaticRoutes()
-	registerRunLiveRoute(ss, a)
+	basePath := normaliseBasePath(dflt.EnvString("BASE_PATH", "/"))
+	userId := dflt.EnvString("USER_ID", "demo-user")
+
+	registerStaticRoutes(basePath, userId)
+	registerRunLiveRoute(ss, a, basePath)
 
 	port := getPort()
 
-	fmt.Printf("Serving UI on http://localhost:%s\n", port)
+	fmt.Printf("Serving UI on http://localhost:%s%s\n", port, basePath)
 	log.Fatal(http.ListenAndServe(":"+port, nil))
 }
 
@@ -144,7 +153,7 @@ func newTavilySearchToolMust() tool.Tool {
 // newAgentMust creates the LLM agent with the given model and tools, exiting on failure.
 func newAgentMust(m model.LLM, tavilyTool tool.Tool) agent.Agent {
 	a, err := llmagent.New(llmagent.Config{
-		Name:        "basic-audio-text",
+		Name:        appName,
 		Model:       m,
 		Description: "Agent optimized for real-time bidirectional streaming.",
 		Instruction: "You are a real-time voice assistant.",
@@ -158,19 +167,46 @@ func newAgentMust(m model.LLM, tavilyTool tool.Tool) agent.Agent {
 	return a
 }
 
-// registerStaticRoutes serves the embedded static assets from the web directory.
-func registerStaticRoutes() {
+// pageConfig is injected into index.html so the JS runtime knows its app identity.
+type pageConfig struct {
+	AppName   string
+	BasePath  string
+	UserId    string
+	SessionId string
+}
+
+// registerStaticRoutes serves the embedded assets and renders index.html with runtime config.
+func registerStaticRoutes(basePath, userId string) {
 	staticContent, err := fs.Sub(webFiles, "web")
 	if err != nil {
 		log.Fatalf("failed to create web sub-filesystem: %v", err)
 	}
-	fileServer := http.FileServer(http.FS(staticContent))
-	http.Handle("/", fileServer)
-	http.Handle("/web/", http.StripPrefix("/web/", fileServer))
+	fileServer := http.StripPrefix(basePath, http.FileServer(http.FS(staticContent)))
+	indexTemplate, err := template.ParseFS(webFiles, "web/index.html")
+	if err != nil {
+		log.Fatalf("failed to parse index template: %v", err)
+	}
+
+	http.HandleFunc(basePath, func(w http.ResponseWriter, req *http.Request) {
+		if req.URL.Path == basePath || req.URL.Path == basePath+"index.html" {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			cfg := pageConfig{
+				AppName:   appName,
+				BasePath:  basePath,
+				UserId:    userId,
+				SessionId: newSessionID(),
+			}
+			if err := indexTemplate.Execute(w, cfg); err != nil {
+				log.Printf("failed to render index: %v", err)
+			}
+			return
+		}
+		fileServer.ServeHTTP(w, req)
+	})
 }
 
 // registerRunLiveRoute registers the bidirectional run_live WebSocket handler.
-func registerRunLiveRoute(ss session.Service, a agent.Agent) {
+func registerRunLiveRoute(ss session.Service, a agent.Agent, basePath string) {
 	controller := controllers.NewRuntimeAPIControllerWithConfig(controllers.RuntimeAPIControllerConfig{
 		SessionService:    ss,
 		MemoryService:     nil,
@@ -181,11 +217,34 @@ func registerRunLiveRoute(ss session.Service, a agent.Agent) {
 		AutoCreateSession: true,
 	})
 
-	http.HandleFunc("/run_live", func(w http.ResponseWriter, req *http.Request) {
+	http.HandleFunc(basePath+"run_live", func(w http.ResponseWriter, req *http.Request) {
 		if err := controller.RunLiveHandler(w, req); err != nil {
 			log.Printf("run live handler failed: %v", err)
 		}
 	})
+}
+
+// normaliseBasePath ensures a non-root base path starts and ends with a slash.
+func normaliseBasePath(p string) string {
+	if p == "" || p == "/" {
+		return "/"
+	}
+	if !strings.HasPrefix(p, "/") {
+		p = "/" + p
+	}
+	if !strings.HasSuffix(p, "/") {
+		p += "/"
+	}
+	return p
+}
+
+// newSessionID returns a random session identifier.
+func newSessionID() string {
+	b := make([]byte, 8)
+	if _, err := rand.Read(b); err != nil {
+		return fmt.Sprintf("demo-session-%d", time.Now().UnixNano())
+	}
+	return "demo-session-" + hex.EncodeToString(b)
 }
 
 // getPort returns the HTTP listen port from the PORT env var, defaulting to 8080.

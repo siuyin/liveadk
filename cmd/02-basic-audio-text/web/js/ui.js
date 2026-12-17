@@ -1,17 +1,26 @@
-// ui.js: DOM rendering for the ADK demo UI.
+// ui.js: DOM rendering helpers with injected elements.
 
-import { formatTimestamp, sanitizeEventForDisplay } from "./utils.js";
+import { formatTimestamp } from "./utils.js";
 
-const messagesDiv = document.getElementById("messages");
-const badge = document.getElementById("badge");
+let elements = {};
+
+export function initUI(nextElements = {}) {
+  elements = {
+    messages: nextElements.messages ?? null,
+    badge: nextElements.badge ?? null,
+    consoleContent: nextElements.consoleContent ?? null,
+    showAudioEvents: nextElements.showAudioEvents ?? null,
+    streamPreview: nextElements.streamPreview ?? null,
+  };
+}
 
 export function addConsoleEntry(type, content, data = null, emoji = null, author = null, isAudio = false) {
-  const consoleContent = document.getElementById("consoleContent");
+  const consoleContent = elements.consoleContent;
   if (!consoleContent) {
     return;
   }
 
-  const showAudioEventsCheckbox = document.getElementById("showAudioEvents");
+  const showAudioEventsCheckbox = elements.showAudioEvents;
   if (isAudio && showAudioEventsCheckbox && !showAudioEventsCheckbox.checked) {
     return;
   }
@@ -94,13 +103,14 @@ export function addConsoleEntry(type, content, data = null, emoji = null, author
 }
 
 export function clearConsole() {
-  const consoleContent = document.getElementById("consoleContent");
+  const consoleContent = elements.consoleContent;
   if (consoleContent) {
     consoleContent.innerHTML = "";
   }
 }
 
 export function updateConnectionStatus(connected, message) {
+  const badge = elements.badge;
   if (!badge) {
     return;
   }
@@ -108,6 +118,7 @@ export function updateConnectionStatus(connected, message) {
 }
 
 export function setStatusConnecting() {
+  const badge = elements.badge;
   if (badge) {
     badge.textContent = "Connecting…";
   }
@@ -180,16 +191,25 @@ export function addSystemMessage(text) {
 }
 
 export function scrollToBottom() {
+  const messagesDiv = elements.messages;
+  if (!messagesDiv) {
+    return;
+  }
   messagesDiv.scrollTop = messagesDiv.scrollHeight;
 }
 
 export function appendMessage(element) {
+  const messagesDiv = elements.messages;
+  if (!messagesDiv) {
+    return;
+  }
+
   const placeholder = messagesDiv.querySelector(".placeholder");
   if (placeholder) {
     placeholder.remove();
   }
 
-  const streamBubble = document.getElementById("streamPreviewBubble");
+  const streamBubble = elements.streamPreview;
   if (streamBubble) {
     messagesDiv.insertBefore(element, streamBubble);
     return;

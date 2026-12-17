@@ -2,26 +2,18 @@
 
 import { startAudioPlayerWorklet } from "./audio-player.js";
 import { startAudioRecorderWorklet } from "./audio-recorder.js";
-import { is_audio, setIsAudio, audioBuffer } from "./websocket.js";
+import { sendBinary } from "./websocket.js";
 
 let audioPlayerNode;
 let audioPlayerContext;
-let audioRecorderNode;
 let audioRecorderContext;
 let micStream;
 let websocket;
+let isAudio = false;
+const audioBuffer = [];
 
 export function setWebsocket(ws) {
   websocket = ws;
-}
-
-export function getAudioPlayerNode() {
-  return audioPlayerNode;
-}
-
-export function setAudioPlayerNode(node, ctx) {
-  audioPlayerNode = node;
-  audioPlayerContext = ctx;
 }
 
 export function ensureAudioPlayerStarted() {
@@ -33,8 +25,25 @@ export function ensureAudioPlayerStarted() {
         audioPlayerNode.port.postMessage(audioBuffer.shift());
       }
     });
-  } else if (audioPlayerContext.state === "suspended") {
+    return;
+  }
+  if (audioPlayerContext.state === "suspended") {
     audioPlayerContext.resume();
+  }
+}
+
+export function queueAudio(arrayBuffer) {
+  if (audioPlayerNode) {
+    audioPlayerNode.port.postMessage(arrayBuffer);
+    return;
+  }
+  audioBuffer.push(arrayBuffer);
+}
+
+export function clearAudioBuffer() {
+  audioBuffer.length = 0;
+  if (audioPlayerNode) {
+    audioPlayerNode.port.postMessage({ command: "endOfAudio" });
   }
 }
 
@@ -42,8 +51,7 @@ export function startAudio() {
   ensureAudioPlayerStarted();
   return startAudioRecorderWorklet((pcmData) => {
     audioRecorderHandler(pcmData);
-  }).then(([node, ctx, stream]) => {
-    audioRecorderNode = node;
+  }).then(([, ctx, stream]) => {
     audioRecorderContext = ctx;
     micStream = stream;
   });
@@ -61,24 +69,24 @@ export function stopAudio() {
     audioRecorderContext.close();
     audioRecorderContext = null;
   }
-  setIsAudio(false);
+  isAudio = false;
 }
 
 export function toggleAudioStreaming() {
-  if (is_audio) {
+  if (isAudio) {
     stopAudio();
     return Promise.resolve(false);
   }
 
   return startAudio().then(() => {
-    setIsAudio(true);
+    isAudio = true;
     return true;
   });
 }
 
 export function audioRecorderHandler(pcmData) {
-  if (websocket && websocket.readyState === WebSocket.OPEN && is_audio) {
-    websocket.send(pcmData);
+  if (isAudio) {
+    sendBinary(websocket, pcmData);
     console.log("[CLIENT TO AGENT] Sent audio chunk: %s bytes", pcmData.byteLength);
   }
 }

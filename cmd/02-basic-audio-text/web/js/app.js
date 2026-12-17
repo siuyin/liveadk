@@ -1,15 +1,21 @@
 // app.js: Application orchestration for the LiveAgent demo.
 
-import { addConsoleEntry, addSystemMessage, updateConnectionStatus, createMessageBubble, updateMessageBubble, appendMessage, scrollToBottom, setStatusConnecting } from "./ui.js";
+import { initUI, addConsoleEntry, addSystemMessage, updateConnectionStatus, createMessageBubble, updateMessageBubble, appendMessage, scrollToBottom, setStatusConnecting } from "./ui.js";
 import { sanitizeEventForDisplay, base64ToArray } from "./utils.js";
-import { connectWebsocket, getWebSocketUrl, sendJson, setWebsocket, audioBuffer, userId, sessionId } from "./websocket.js";
+import { config } from "./config.js";
+import { connectWebsocket, getWebSocketUrl, sendJson } from "./websocket.js";
 import { handleInputTranscription, handleOutputTranscription, resetTranscriptionState, finalizeInputTranscription, getHasOutputTranscriptionInTurn } from "./transcription.js";
-import { toggleAudioStreaming, setWebsocket as setAudioWebsocket, ensureAudioPlayerStarted, getAudioPlayerNode } from "./audio.js";
+import { toggleAudioStreaming, setWebsocket as setAudioWebsocket, ensureAudioPlayerStarted, queueAudio, clearAudioBuffer } from "./audio.js";
 
 const startBtn = document.getElementById("startBtn");
 const textInput = document.getElementById("textInput");
-const badge = document.getElementById("badge");
-//const messagesDiv = document.getElementById("messages");
+
+initUI({
+  messages: document.getElementById("messages"),
+  badge: document.getElementById("badge"),
+  consoleContent: document.getElementById("consoleContent"),
+  showAudioEvents: document.getElementById("showAudioEvents"),
+});
 
 let websocket = null;
 let currentMessageId = null;
@@ -27,24 +33,35 @@ function connect() {
       startBtn.disabled = false;
       startBtn.textContent = "🎤 Start Voice Session";
       addConsoleEntry("incoming", "WebSocket Connected", {
-        userId,
-        sessionId,
+        userId: config.userId,
+        sessionId: config.sessionId,
         url: wsUrl,
       }, "🔌", "system");
     },
     onMessage: (event) => {
       handleIncomingMessage(event.data);
     },
-    onClose: () => {
+    onClose: (e) => {
       updateConnectionStatus(false, "Reconnecting...");
       startBtn.disabled = true;
+      const reason = e.reason ? e.reason + " - " : "";
+      addSystemMessage(`${reason}Connection closed. Reconnecting in 5 seconds...`);
+      addConsoleEntry("error", "WebSocket Disconnected", {
+        status: e.reason || "Connection closed",
+        code: e.code,
+        reconnecting: true,
+        reconnectDelay: "5 seconds",
+      }, "🔌", "system");
       setTimeout(connect, 5000);
     },
     onError: (e) => {
       updateConnectionStatus(false, "Error");
+      addConsoleEntry("error", "WebSocket Error", {
+        error: e.type,
+        message: "Connection error occurred",
+      }, "⚠️", "system");
     },
   });
-  setWebsocket(websocket);
   setAudioWebsocket(websocket);
 }
 
@@ -168,9 +185,7 @@ function handleIncomingMessage(data) {
   }
 
   if (adkEvent.interrupted === true) {
-    if (websocket) {
-      websocket.close();
-    }
+    clearAudioBuffer();
     resetTranscriptionState();
     return;
   }
@@ -199,12 +214,7 @@ function handleIncomingMessage(data) {
         if (mimeType && mimeType.startsWith("audio/pcm")) {
           const arrayBuffer = base64ToArray(data);
           ensureAudioPlayerStarted();
-          const playerNode = getAudioPlayerNode();
-          if (playerNode) {
-            playerNode.port.postMessage(arrayBuffer);
-          } else {
-            audioBuffer.push(arrayBuffer);
-          }
+          queueAudio(arrayBuffer);
         }
       }
 
@@ -302,7 +312,7 @@ startBtn.addEventListener("click", async () => {
     }
     startBtn.classList.add("active");
     startBtn.textContent = "⏹️ Stop Voice Session";
-    badge.textContent = "Listening...";
+    updateConnectionStatus(true, "Listening...");
   } catch (error) {
     console.error("Failed to start audio:", error);
     addSystemMessage(`Failed to start audio: ${error.message}`);
