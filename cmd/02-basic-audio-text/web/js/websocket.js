@@ -43,7 +43,6 @@ export function connectWebsocket(url, { onOpen, onMessage, onClose, onError }) {
   websocket.onopen = () => {
     console.log("WebSocket connection opened.");
     updateConnectionStatus(true);
-    addSystemMessage("Connected to ADK streaming server");
     addConsoleEntry("incoming", "WebSocket Connected", {
       userId,
       sessionId,

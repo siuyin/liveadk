@@ -24,10 +24,8 @@ function connect() {
   websocket = connectWebsocket(wsUrl, {
     onOpen: () => {
       updateConnectionStatus(true, "Connected");
-      badge.textContent = "Connected";
       startBtn.disabled = false;
       startBtn.textContent = "🎤 Start Voice Session";
-      addSystemMessage("Connected to ADK streaming server");
       addConsoleEntry("incoming", "WebSocket Connected", {
         userId,
         sessionId,
@@ -39,13 +37,11 @@ function connect() {
     },
     onClose: () => {
       updateConnectionStatus(false, "Reconnecting...");
-      badge.textContent = "Reconnecting...";
       startBtn.disabled = true;
       setTimeout(connect, 5000);
     },
     onError: (e) => {
       updateConnectionStatus(false, "Error");
-      badge.textContent = "Error";
     },
   });
   setWebsocket(websocket);
@@ -168,7 +164,6 @@ function handleIncomingMessage(data) {
   if (adkEvent.turnComplete === true) {
     resetTranscriptionState();
     updateConnectionStatus(true, "Connected");
-    badge.textContent = "Connected";
     return;
   }
 
@@ -295,7 +290,7 @@ startBtn.addEventListener("click", async () => {
     await toggleAudioStreaming();
     startBtn.classList.remove("active");
     startBtn.textContent = "🎤 Start Voice Session";
-    badge.textContent = "Connected";
+    updateConnectionStatus(true, "Connected");
     addSystemMessage("Audio streaming stopped");
     return;
   }
@@ -308,7 +303,6 @@ startBtn.addEventListener("click", async () => {
     startBtn.classList.add("active");
     startBtn.textContent = "⏹️ Stop Voice Session";
     badge.textContent = "Listening...";
-    addSystemMessage("Audio mode enabled - you can now speak to the agent");
   } catch (error) {
     console.error("Failed to start audio:", error);
     addSystemMessage(`Failed to start audio: ${error.message}`);
