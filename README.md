@@ -72,15 +72,15 @@ go test ./cmd/01-liveadk-demo/... -v
 ### JavaScript tests
 
 JS unit tests live under `cmd/01-liveadk-demo/utils.test.js` and
-`internal/webui/test/`, and run with vitest:
+`internal/assets/test/`, and run with vitest:
 
 ```bash
 cd cmd/01-liveadk-demo && npm install && npm test
-cd internal/webui && npm install && npm test
+cd internal/assets && npm install && npm test
 ```
 
 They cover the pure helpers in `utils.js`, plus shared event summarising, config
-normalisation, and WebSocket URL building in `internal/webui`.
+normalisation, and WebSocket URL building in `internal/assets`.
 
 ## Code organization
 
@@ -88,7 +88,7 @@ normalisation, and WebSocket URL building in `internal/webui`.
   - `cfg` - environment config, base-path normalisation, session IDs
   - `inttool` - ADK tools (Tavily search)
   - `svr` - HTTP server, templates, static assets, shared-JS overlay, `run_live`
-  - `webui` - embedded shared browser modules and their vitest tests
+  - `assets` - embedded shared browser modules and their vitest tests
 - `cmd/01-liveadk-demo/` - application entry (`main.go`) and embedded assets (`static/`)
 - `cmd/02-basic-audio-text/` - application entry (`main.go`) and embedded assets (`web/`)
 

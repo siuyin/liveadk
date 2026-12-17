@@ -10,7 +10,7 @@ globalThis.window = {
   location: { protocol: "https:", host: "example.com" },
 };
 
-const { getWebSocketUrl } = await import("../assets/js/websocket.js");
+const { getWebSocketUrl } = await import("../js/websocket.js");
 
 describe("getWebSocketUrl", () => {
   it("builds a wss URL with config and extra params", () => {

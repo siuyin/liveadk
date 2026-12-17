@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { cleanCJKSpaces, sanitizeEventForDisplay, base64ToArray } from "../assets/js/utils.js";
+import { cleanCJKSpaces, sanitizeEventForDisplay, base64ToArray } from "../js/utils.js";
 
 describe("cleanCJKSpaces", () => {
   it("removes spaces between CJK characters", () => {

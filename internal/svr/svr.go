@@ -15,7 +15,6 @@ import (
 	"google.golang.org/adk/v2/session"
 
 	"github.com/siuyin/liveadk/internal/cfg"
-	"github.com/siuyin/liveadk/internal/webui"
 )
 
 // Options configures a live agent server.
@@ -24,6 +23,7 @@ type Options struct {
 	BasePath       string
 	UserID         string
 	Static         fs.FS
+	Shared         fs.FS
 	SessionService session.Service
 	Agent          agent.Agent
 }
@@ -49,13 +49,11 @@ type pageConfig struct {
 func New(opts Options) (*Server, error) {
 	basePath := cfg.NormaliseBasePath(opts.BasePath)
 
-	shared, err := fs.Sub(webui.Assets, "assets")
-	if err != nil {
-		return nil, fmt.Errorf("webui assets: %w", err)
+	staticFS := opts.Static
+	if opts.Shared != nil {
+		staticFS = mergedFS{primary: opts.Static, secondary: opts.Shared}
 	}
-
-	merged := mergedFS{primary: opts.Static, secondary: shared}
-	index, err := template.ParseFS(merged, "index.html")
+	index, err := template.ParseFS(staticFS, "index.html")
 	if err != nil {
 		return nil, fmt.Errorf("parse index template: %w", err)
 	}
@@ -75,7 +73,7 @@ func New(opts Options) (*Server, error) {
 		appName:    opts.AppName,
 		userID:     opts.UserID,
 		index:      index,
-		static:     http.StripPrefix(basePath, http.FileServer(http.FS(merged))),
+		static:     http.StripPrefix(basePath, http.FileServer(http.FS(staticFS))),
 		controller: controller,
 	}, nil
 }

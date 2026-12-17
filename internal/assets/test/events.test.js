@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { summarizeEvent } from "../assets/js/events.js";
+import { summarizeEvent } from "../js/events.js";
 
 describe("summarizeEvent", () => {
   it("marks turn complete", () => {

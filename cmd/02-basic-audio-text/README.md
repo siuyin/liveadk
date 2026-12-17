@@ -15,7 +15,7 @@ Open `http://localhost:8080/` (or the URL printed at startup).
 
 ```bash
 go test ./...
-cd internal/webui && npm install && npm test
+cd internal/assets && npm install && npm test
 ```
 
 ## Environment
@@ -33,20 +33,20 @@ cd internal/webui && npm install && npm test
 
 The command embeds only its app-specific assets under `web/` via
 `//go:embed web`. Shared Go packages live under `internal/` and shared browser
-modules under `internal/webui/assets/js`.
+modules under `internal/assets/js`.
 
 | Path | Responsibility |
 |---|---|
 | `cmd/02-basic-audio-text/main.go` | Thin wiring: config → ADK model/agent → tools → server |
 | `internal/cfg` | Environment config, base-path normalisation, session IDs |
 | `internal/inttool` | Tavily search tool |
+| `internal/assets` | Shared browser modules embedded via `//go:embed js`; `assets.FS()` passed to `svr` |
 | `internal/svr` | Templates, static serving, shared-JS overlay, `run_live` route |
-| `internal/webui/assets/js` | Shared browser modules embedded via `//go:embed assets` |
 | `web/index.html` | Template; server injects runtime config as `data-*` attributes on `<body>` |
 | `web/style.css` | Page styles |
 | `web/js/app.js` | Page orchestration: DOM wiring, reconnect, inputs, start/stop |
 
-Shared JS modules (`internal/webui/assets/js/`):
+Shared JS modules (`internal/assets/js/`):
 
 | File | Responsibility |
 |---|---|
@@ -60,8 +60,9 @@ Shared JS modules (`internal/webui/assets/js/`):
 | `live-client.js` | Incoming event dispatch and outgoing message sending |
 | `utils.js` | Shared pure helpers |
 
-`internal/svr` serves the shared modules under `<basePath>js/`, overlaying them
-on the app's own `web/js/` so `app.js` can keep relative imports.
+`main.go` passes `assets.FS()` to `svr.Options.Shared`; `internal/svr` overlays
+the shared `js/` tree on the app's own `web/js/` and serves it under
+`<basePath>js/`, so `app.js` can keep relative imports.
 
 ### Runtime config and app identity
 
@@ -94,7 +95,7 @@ enable it.
 
 ### Reusing the JS modules
 
-The shared modules under `internal/webui/assets/js/` can be dropped into another
+The shared modules under `internal/assets/js/` can be dropped into another
 page or app:
 
 1. Add the required element IDs and call `initUI()`.

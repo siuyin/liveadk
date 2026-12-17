@@ -31,6 +31,7 @@ import (
 	"google.golang.org/adk/v2/tool"
 	"google.golang.org/genai"
 
+	"github.com/siuyin/liveadk/internal/assets"
 	"github.com/siuyin/liveadk/internal/cfg"
 	"github.com/siuyin/liveadk/internal/inttool"
 	"github.com/siuyin/liveadk/internal/svr"
@@ -79,6 +80,7 @@ func main() {
 		BasePath:       conf.BasePath,
 		UserID:         conf.UserID,
 		Static:         static,
+		Shared:         assets.FS(),
 		SessionService: session.InMemoryService(),
 		Agent:          a,
 	})

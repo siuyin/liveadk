@@ -21,7 +21,7 @@ go vet ./...
 
 # JavaScript tests
 cd cmd/01-liveadk-demo && npm install && npm test
-cd internal/webui && npm install && npm test
+cd internal/assets && npm install && npm test
 
 # Playwright E2E tests
 cd cmd/01-liveadk-demo/playwright && npm install && npx playwright test
@@ -34,7 +34,7 @@ cd cmd/01-liveadk-demo/playwright && npm install && npx playwright test
 - `cfg/` - Configuration loading via `github.com/siuyin/dflt`, base-path normalisation, session IDs
 - `inttool/` - ADK tools (Tavily search)
 - `svr/` - HTTP server with embedded assets, WebSocket routing, base path support, shared-JS overlay
-- `webui/` - Embedded shared browser modules (`assets/js`) and vitest tests
+- `assets/` - Embedded shared browser modules (`js/`) and vitest tests
 
 ### `cmd/01-liveadk-demo/` - Application entry
 

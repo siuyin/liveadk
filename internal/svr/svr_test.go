@@ -17,11 +17,16 @@ func testServer(t *testing.T, basePath string) http.Handler {
 		"index.html": &fstest.MapFile{Data: []byte(`<html>{{.AppName}}|{{.BasePath}}|{{.UserId}}|{{.SessionId}}</html>`)},
 		"js/app.js":  &fstest.MapFile{Data: []byte("app-js")},
 	}
+	shared := fstest.MapFS{
+		"js/config.js":        &fstest.MapFile{Data: []byte("shared-config")},
+		"js/transcription.js": &fstest.MapFile{Data: []byte("shared-transcription")},
+	}
 	s, err := New(Options{
 		AppName:        "test-app",
 		BasePath:       basePath,
 		UserID:         "tester",
 		Static:         static,
+		Shared:         shared,
 		SessionService: session.InMemoryService(),
 	})
 	if err != nil {
@@ -62,8 +67,8 @@ func TestHandlerServesIndexStaticAndSharedJS(t *testing.T) {
 	}
 
 	status, body = get(t, h, "/demo/js/config.js")
-	if status != http.StatusOK || body == "" {
-		t.Errorf("GET shared config.js = (%d, %q), want 200 with content", status, body)
+	if status != http.StatusOK || body != "shared-config" {
+		t.Errorf("GET shared config.js = (%d, %q), want (200, %q)", status, body, "shared-config")
 	}
 }
 
@@ -80,8 +85,8 @@ func TestHandlerRootBasePath(t *testing.T) {
 		t.Errorf("GET /js/app.js = (%d, %q)", status, body)
 	}
 
-	status, _ = get(t, h, "/js/transcription.js")
-	if status != http.StatusOK {
-		t.Errorf("GET shared transcription.js status = %d, want 200", status)
+	status, body = get(t, h, "/js/transcription.js")
+	if status != http.StatusOK || body != "shared-transcription" {
+		t.Errorf("GET shared transcription.js = (%d, %q), want (200, %q)", status, body, "shared-transcription")
 	}
 }
