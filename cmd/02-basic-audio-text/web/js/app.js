@@ -1,7 +1,7 @@
 // app.js: Application orchestration for the LiveAgent demo.
 
 import { initUI, addConsoleEntry, addSystemMessage, updateConnectionStatus, setStatusConnecting } from "./ui.js";
-import { config, getSessionId } from "./config.js";
+import { config, getSessionId, generateNewSessionId } from "./config.js";
 import { connectWebsocket, getWebSocketUrl } from "./websocket.js";
 import { toggleAudioStreaming, setWebsocket as setAudioWebsocket } from "./audio.js";
 import { createLiveClient } from "./live-client.js";

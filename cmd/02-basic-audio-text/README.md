@@ -24,7 +24,7 @@ cd internal/assets && npm install && npm test
 |---|---|---|
 | `PORT` | `8080` | HTTP listen port |
 | `MODEL_NAME` | `gemini-4-live` | Gemini model used by the agent |
-| `BASE_PATH` | `/` | URL prefix for all routes, for reverse proxies |
+| `BASE_PATH` | `/` | URL prefix for all routes, for reverse proxies (e.g. `/live/`) |
 | `USER_ID` | `demo-user` | User id sent to the live agent |
 | `GEMINI_API_KEY` | (required) | Google Generative AI API key |
 | `TAVILY_API_KEY` | (required) | Tavily Search API key (web search tool) |
@@ -123,3 +123,28 @@ as binary 16-bit PCM (16 kHz capture, 24 kHz playback); text and events are JSON
 | `<basePath>` / `<basePath>index.html` | Rendered UI with injected config |
 | `<basePath>*` | Embedded static assets (`js/`, `style.css`) |
 | `<basePath>run_live` | Bidirectional ADK streaming WebSocket |
+
+## Reverse Proxy (nginx)
+
+The server is already base-path aware: routes, static assets, and the WebSocket URL
+are all relative to `BASE_PATH`. The client reads `basePath` from the `data-base-path`
+attribute injected into `<body>`, so no JS changes are needed.
+
+Run the backend with `BASE_PATH=/live`:
+
+```bash
+BASE_PATH=/live go run ./cmd/02-basic-audio-text
+```
+
+See `nginx.conf.example` for a complete nginx config proxying `example.com/live`. Key
+points:
+
+- `proxy_pass http://backend;` (no trailing path) so the `/live/` prefix reaches the
+  backend unchanged; the backend strips it internally for static files and matches
+  routes including the prefix.
+- `proxy_pass http://backend/;` (with trailing path) would strip `/live/` and break
+  routing, so do not use it.
+- WebSocket upgrade headers (`Upgrade`, `Connection`) are required for `/live/run_live`.
+- Add `location = /live { return 301 /live/; }` so the no-trailing-slash form works,
+  since asset URLs resolve relative to the document URL ending in `/`.
+

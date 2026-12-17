@@ -1,0 +1,37 @@
+# nginx reverse proxy for cmd/02-basic-audio-text served at example.com/live
+#
+# Run the backend with BASE_PATH=/live:
+#   BASE_PATH=/live go run ./cmd/02-basic-audio-text
+#
+#   nginx -c /path/to/nginx.conf.example
+
+upstream liveadk_backend {
+    server 127.0.0.1:8080;
+    keepalive 32;
+}
+
+server {
+    listen 80;
+    server_name example.com;
+
+    # Ensure /live (no trailing slash) redirects to /live/
+    location = /live {
+        return 301 /live/;
+    }
+
+    location /live/ {
+        proxy_pass http://liveadk_backend;   # full URI preserved (/live/... reaches backend)
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        # WebSocket upgrade for /live/run_live
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+
+        proxy_read_timeout 300s;
+        proxy_send_timeout 300s;
+    }
+}
