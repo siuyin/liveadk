@@ -41,6 +41,10 @@ cd cmd/01-liveadk-demo/playwright && npm install && npx playwright test
 - `main.go` - Loads config, creates agent and server, starts HTTP listener
 - `assets/` - Embedded HTML, CSS, JavaScript (`//go:embed assets`)
 
+## Action Mode
+
+The default action mode is to plan, discuss, or show fix diffs. Do not make code edits unless explicitly approved or directly and explicitly asked to make a fix.
+
 ## Conventions
 
 ### Go
