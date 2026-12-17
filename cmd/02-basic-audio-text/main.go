@@ -29,8 +29,8 @@ import (
 
 	"github.com/siuyin/liveadk/internal/agt"
 	"github.com/siuyin/liveadk/internal/cfg"
+	"github.com/siuyin/liveadk/internal/inttool"
 	"github.com/siuyin/liveadk/internal/svr"
-	"github.com/siuyin/liveadk/internal/tools"
 )
 
 const appName = "basic-audio-text"
@@ -48,7 +48,7 @@ func main() {
 		log.Fatalf("create model: %v", err)
 	}
 
-	tavilyTool, err := tools.NewTavilySearch(os.Getenv("TAVILY_API_KEY"))
+	tavilyTool, err := inttool.NewTavilySearch()
 	if err != nil {
 		log.Fatalf("create tavily search tool: %v", err)
 	}

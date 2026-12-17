@@ -1,5 +1,5 @@
-// Package tools provides ADK tools used by the demo agents.
-package tools
+// Package inttool provides ADK tools used by the demo agents.
+package inttool
 
 import (
 	"bytes"
@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/siuyin/dflt"
 	"google.golang.org/adk/v2/agent"
 	"google.golang.org/adk/v2/tool"
 	"google.golang.org/adk/v2/tool/functiontool"
@@ -29,7 +30,8 @@ type tavilyResponse struct {
 }
 
 // NewTavilySearch creates a web search tool backed by the Tavily API.
-func NewTavilySearch(apiKey string) (tool.Tool, error) {
+func NewTavilySearch() (tool.Tool, error) {
+	apiKey := dflt.EnvString("TAVILY_API_KEY", "")
 	return functiontool.New(functiontool.Config{
 		Name:        "tavily_search",
 		Description: "Search the web using Tavily to find current information.",

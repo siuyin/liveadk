@@ -87,7 +87,7 @@ normalisation, and WebSocket URL building in `internal/webui`.
 - `internal/` - reusable packages:
   - `cfg` - environment config, base-path normalisation, session IDs
   - `agt` - Gemini model and live agent creation
-  - `tools` - ADK tools (Tavily search)
+  - `inttool` - ADK tools (Tavily search)
   - `svr` - HTTP server, templates, static assets, shared-JS overlay, `run_live`
   - `webui` - embedded shared browser modules and their vitest tests
 - `cmd/01-liveadk-demo/` - application entry (`main.go`) and embedded assets (`static/`)

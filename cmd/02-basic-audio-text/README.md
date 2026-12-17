@@ -40,7 +40,7 @@ modules under `internal/webui/assets/js`.
 | `cmd/02-basic-audio-text/main.go` | Thin wiring: config → model → tools → agent → server |
 | `internal/cfg` | Environment config, base-path normalisation, session IDs |
 | `internal/agt` | Gemini model and live agent construction |
-| `internal/tools` | Tavily search tool |
+| `internal/inttool` | Tavily search tool |
 | `internal/svr` | Templates, static serving, shared-JS overlay, `run_live` route |
 | `internal/webui/assets/js` | Shared browser modules embedded via `//go:embed assets` |
 | `web/index.html` | Template; server injects runtime config as `data-*` attributes on `<body>` |

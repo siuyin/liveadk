@@ -3,8 +3,8 @@ package agt
 
 import (
 	"context"
-	"os"
 
+	"github.com/siuyin/dflt"
 	"google.golang.org/adk/v2/agent"
 	"google.golang.org/adk/v2/agent/llmagent"
 	"google.golang.org/adk/v2/model"
@@ -24,7 +24,7 @@ type Options struct {
 // NewModel creates a Gemini model using GEMINI_API_KEY.
 func NewModel(ctx context.Context, name string) (model.LLM, error) {
 	return gemini.NewModel(ctx, name, &genai.ClientConfig{
-		APIKey: os.Getenv("GEMINI_API_KEY"),
+		APIKey: dflt.EnvString("GEMINI_API_KEY", ""),
 	})
 }
 
