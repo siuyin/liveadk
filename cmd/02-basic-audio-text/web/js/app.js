@@ -21,14 +21,30 @@ let websocket = null;
 let currentMessageId = null;
 let currentBubbleElement = null;
 let lastAgentBubbleElement = null;
+const RECONNECT_DELAY_MS = 5000;
+let reconnectTimer = null;
+let reconnectCountdown = null;
+
+function clearReconnectTimers() {
+  if (reconnectTimer) {
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+  }
+  if (reconnectCountdown) {
+    clearInterval(reconnectCountdown);
+    reconnectCountdown = null;
+  }
+}
 
 // Connect WebSocket
 function connect() {
   console.log("Running connect.");
+  clearReconnectTimers();
   const wsUrl = getWebSocketUrl();
   setStatusConnecting();
   websocket = connectWebsocket(wsUrl, {
     onOpen: () => {
+      clearReconnectTimers();
       updateConnectionStatus(true, "Connected");
       startBtn.disabled = false;
       startBtn.textContent = "🎤 Start Voice Session";
@@ -42,17 +58,27 @@ function connect() {
       handleIncomingMessage(event.data);
     },
     onClose: (e) => {
-      updateConnectionStatus(false, "Reconnecting...");
+      clearReconnectTimers();
       startBtn.disabled = true;
-      const reason = e.reason ? e.reason + " - " : "";
-      addSystemMessage(`${reason}Connection closed. Reconnecting in 5 seconds...`);
+      let secondsRemaining = Math.round(RECONNECT_DELAY_MS / 1000);
+      updateConnectionStatus(false, `Reconnecting in ${secondsRemaining}s…`);
+      reconnectCountdown = setInterval(() => {
+        secondsRemaining -= 1;
+        if (secondsRemaining <= 0) {
+          clearInterval(reconnectCountdown);
+          reconnectCountdown = null;
+          updateConnectionStatus(false, "Reconnecting…");
+          return;
+        }
+        updateConnectionStatus(false, `Reconnecting in ${secondsRemaining}s…`);
+      }, 1000);
       addConsoleEntry("error", "WebSocket Disconnected", {
         status: e.reason || "Connection closed",
         code: e.code,
         reconnecting: true,
-        reconnectDelay: "5 seconds",
+        reconnectDelay: `${secondsRemaining} seconds`,
       }, "🔌", "system");
-      setTimeout(connect, 5000);
+      reconnectTimer = setTimeout(connect, RECONNECT_DELAY_MS);
     },
     onError: (e) => {
       updateConnectionStatus(false, "Error");
