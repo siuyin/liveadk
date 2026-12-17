@@ -32,7 +32,6 @@ cd cmd/01-liveadk-demo/playwright && npm install && npx playwright test
 ### `internal/` - Reusable packages
 
 - `cfg/` - Configuration loading via `github.com/siuyin/dflt`, base-path normalisation, session IDs
-- `agt/` - ADK model and agent creation (`NewModel`, `NewLiveAgent`)
 - `inttool/` - ADK tools (Tavily search)
 - `svr/` - HTTP server with embedded assets, WebSocket routing, base path support, shared-JS overlay
 - `webui/` - Embedded shared browser modules (`assets/js`) and vitest tests

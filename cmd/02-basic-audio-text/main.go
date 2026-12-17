@@ -24,10 +24,13 @@ import (
 	"net/http"
 	"os"
 
+	"github.com/siuyin/dflt"
+	"google.golang.org/adk/v2/agent/llmagent"
+	"google.golang.org/adk/v2/model/gemini"
 	"google.golang.org/adk/v2/session"
 	"google.golang.org/adk/v2/tool"
+	"google.golang.org/genai"
 
-	"github.com/siuyin/liveadk/internal/agt"
 	"github.com/siuyin/liveadk/internal/cfg"
 	"github.com/siuyin/liveadk/internal/inttool"
 	"github.com/siuyin/liveadk/internal/svr"
@@ -43,7 +46,9 @@ func main() {
 	ctx := context.Background()
 	conf := cfg.FromEnv()
 
-	m, err := agt.NewModel(ctx, conf.ModelName)
+	m, err := gemini.NewModel(ctx, conf.ModelName, &genai.ClientConfig{
+		APIKey: dflt.EnvString("GEMINI_API_KEY", ""),
+	})
 	if err != nil {
 		log.Fatalf("create model: %v", err)
 	}
@@ -53,8 +58,9 @@ func main() {
 		log.Fatalf("create tavily search tool: %v", err)
 	}
 
-	a, err := agt.NewLiveAgent(m, agt.Options{
+	a, err := llmagent.New(llmagent.Config{
 		Name:        appName,
+		Model:       m,
 		Description: "Agent optimized for real-time bidirectional streaming.",
 		Instruction: "You are a real-time voice assistant.",
 		Tools:       []tool.Tool{tavilyTool},
