@@ -11,6 +11,13 @@ go run ./cmd/02-basic-audio-text
 
 Open `http://localhost:8080/` (or the URL printed at startup).
 
+## Tests
+
+```bash
+go test ./...
+cd internal/webui && npm install && npm test
+```
+
 ## Environment
 
 | Variable | Default | Description |
@@ -22,20 +29,40 @@ Open `http://localhost:8080/` (or the URL printed at startup).
 | `GEMINI_API_KEY` | (required) | Google Generative AI API key |
 | `TAVILY_API_KEY` | (required) | Tavily Search API key (web search tool) |
 
-## Frontend Structure
+## Structure
 
-All assets live under `web/` and are embedded via `//go:embed web`:
+The command embeds only its app-specific assets under `web/` via
+`//go:embed web`. Shared Go packages live under `internal/` and shared browser
+modules under `internal/webui/assets/js`.
+
+| Path | Responsibility |
+|---|---|
+| `cmd/02-basic-audio-text/main.go` | Thin wiring: config → model → tools → agent → server |
+| `internal/cfg` | Environment config, base-path normalisation, session IDs |
+| `internal/agt` | Gemini model and live agent construction |
+| `internal/tools` | Tavily search tool |
+| `internal/svr` | Templates, static serving, shared-JS overlay, `run_live` route |
+| `internal/webui/assets/js` | Shared browser modules embedded via `//go:embed assets` |
+| `web/index.html` | Template; server injects runtime config as `data-*` attributes on `<body>` |
+| `web/style.css` | Page styles |
+| `web/js/app.js` | Page orchestration: DOM wiring, reconnect, inputs, start/stop |
+
+Shared JS modules (`internal/webui/assets/js/`):
 
 | File | Responsibility |
 |---|---|
-| `web/index.html` | Template; server injects runtime config as `data-*` attributes on `<body>` |
-| `web/js/config.js` | Reads runtime config from `window.__LIVE_CONFIG__`, then `<body>` data attributes; `appName` is required |
-| `web/js/app.js` | App orchestration; wires DOM, WebSocket, transcription, and audio |
-| `web/js/websocket.js` | Pure WebSocket transport (no DOM or UI imports) |
-| `web/js/ui.js` | DOM rendering helpers driven by elements passed to `initUI()` |
-| `web/js/transcription.js` | Input/output transcription bubble state |
-| `web/js/audio.js` | AudioWorklet player/recorder management and audio buffer |
-| `web/js/utils.js` | Shared pure helpers |
+| `config.js` | Reads runtime config from `window.__LIVE_CONFIG__`, then `<body>` data attributes; `appName` is required |
+| `websocket.js` | Pure WebSocket transport (no DOM or UI imports) |
+| `ui.js` | DOM rendering helpers driven by elements passed to `initUI()` |
+| `transcription.js` | Input/output transcription bubble state |
+| `audio.js` | AudioWorklet player/recorder management and audio buffer |
+| `audio-recorder.js`, `audio-player.js`, `pcm-*-processor.js` | Worklet setup and PCM processors |
+| `events.js` | Pure incoming-event classification/summary for the console |
+| `live-client.js` | Incoming event dispatch and outgoing message sending |
+| `utils.js` | Shared pure helpers |
+
+`internal/svr` serves the shared modules under `<basePath>js/`, overlaying them
+on the app's own `web/js/` so `app.js` can keep relative imports.
 
 ### Runtime config and app identity
 
@@ -68,13 +95,15 @@ enable it.
 
 ### Reusing the JS modules
 
-The modules under `web/js/` can be dropped into another page or app:
+The shared modules under `internal/webui/assets/js/` can be dropped into another
+page or app:
 
 1. Add the required element IDs and call `initUI()`.
 2. Provide config via `data-*` attributes or `window.__LIVE_CONFIG__`.
 3. Import `connectWebsocket`, `getWebSocketUrl`, `sendJson`, and `sendBinary`
    from `websocket.js`; transport does not touch the DOM.
-4. If you want the full demo, reuse `app.js` as a reference orchestrator.
+4. Use `createLiveClient()` from `live-client.js` to dispatch events and send
+   text, or reuse `web/js/app.js` as a reference orchestrator.
 
 ### WebSocket bridge
 

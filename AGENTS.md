@@ -21,6 +21,7 @@ go vet ./...
 
 # JavaScript tests
 cd cmd/01-liveadk-demo && npm install && npm test
+cd internal/webui && npm install && npm test
 
 # Playwright E2E tests
 cd cmd/01-liveadk-demo/playwright && npm install && npx playwright test
@@ -30,9 +31,11 @@ cd cmd/01-liveadk-demo/playwright && npm install && npx playwright test
 
 ### `internal/` - Reusable packages
 
-- `config/` - Configuration loading via `github.com/siuyin/dflt` (all env var defaults)
-- `agent/` - ADK agent creation (`NewLiveAgent`)
-- `server/` - HTTP server with embedded assets, WebSocket routing, base path support
+- `cfg/` - Configuration loading via `github.com/siuyin/dflt`, base-path normalisation, session IDs
+- `agt/` - ADK model and agent creation (`NewModel`, `NewLiveAgent`)
+- `tools/` - ADK tools (Tavily search)
+- `svr/` - HTTP server with embedded assets, WebSocket routing, base path support, shared-JS overlay
+- `webui/` - Embedded shared browser modules (`assets/js`) and vitest tests
 
 ### `cmd/01-liveadk-demo/` - Application entry
 
@@ -54,7 +57,9 @@ cd cmd/01-liveadk-demo/playwright && npm install && npx playwright test
 
 - ES modules (`type="module"`)
 - Split into focused, single-responsibility files:
-  - `app.js` - orchestration
+  - `app.js` - page orchestration
+  - `live-client.js` - incoming event dispatch and outgoing messages
+  - `events.js` - pure event summarising
   - `websocket.js` - connection management
   - `ui.js` - DOM rendering
   - `transcription.js` - transcription state

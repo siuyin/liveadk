@@ -71,17 +71,26 @@ go test ./cmd/01-liveadk-demo/... -v
 
 ### JavaScript tests
 
-JS unit tests live under `cmd/01-liveadk-demo/utils.test.js` and run with vitest:
+JS unit tests live under `cmd/01-liveadk-demo/utils.test.js` and
+`internal/webui/test/`, and run with vitest:
 
 ```bash
 cd cmd/01-liveadk-demo && npm install && npm test
+cd internal/webui && npm install && npm test
 ```
 
-They cover the pure helpers extracted from `app.js` (`cleanCJKSpaces`, `formatTimestamp`, `sanitizeEventForDisplay`) into `static/js/utils.js`.
+They cover the pure helpers in `utils.js`, plus shared event summarising, config
+normalisation, and WebSocket URL building in `internal/webui`.
 
 ## Code organization
 
-- `internal/` - reusable packages (`config`, `agent`, `server`)
-- `cmd/01-liveadk-demo/` - application entry (`main.go`) and embedded assets (`assets/`)
+- `internal/` - reusable packages:
+  - `cfg` - environment config, base-path normalisation, session IDs
+  - `agt` - Gemini model and live agent creation
+  - `tools` - ADK tools (Tavily search)
+  - `svr` - HTTP server, templates, static assets, shared-JS overlay, `run_live`
+  - `webui` - embedded shared browser modules and their vitest tests
+- `cmd/01-liveadk-demo/` - application entry (`main.go`) and embedded assets (`static/`)
+- `cmd/02-basic-audio-text/` - application entry (`main.go`) and embedded assets (`web/`)
 
 See `AGENTS.md` for full project conventions.
