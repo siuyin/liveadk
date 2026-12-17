@@ -6,7 +6,6 @@
 
 body {
   margin: 0;
-  min-height: 100vh;
   font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
   font-size: var(--font-size-fluid-1);
   color: var(--gray-11);
@@ -16,17 +15,24 @@ body {
 .page {
   max-width: var(--size-xl);
   margin: 0 auto;
-  padding: var(--size-6);
+  padding: max(var(--size-4), env(safe-area-inset-top))
+    max(var(--size-4), env(safe-area-inset-right))
+    max(var(--size-4), env(safe-area-inset-bottom))
+    max(var(--size-4), env(safe-area-inset-left));
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  gap: var(--size-6);
+  gap: var(--size-4);
 }
 
 header {
+  flex-shrink: 0;
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
   align-items: flex-start;
-  gap: var(--size-4);
+  gap: var(--size-2);
 }
 
 h1 {
@@ -45,6 +51,9 @@ h1 {
 
 .badge {
   display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   background: var(--indigo-1);
   color: var(--gray-11);
   padding: var(--size-1) var(--size-2);
@@ -55,25 +64,21 @@ h1 {
 }
 
 .controls {
+  flex-shrink: 0;
   display: flex;
-  flex-direction: row;
+  flex-direction: column;
   gap: var(--size-3);
-  margin-top: var(--size-6);
-}
-
-@media (min-width: var(--size-sm)) {
-  .controls {
-    flex-direction: row;
-    align-items: flex-start;
-  }
 }
 
 .start {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--size-2);
+  width: 100%;
+  min-height: 2.75rem;
   padding: var(--size-2) var(--size-4);
-  font-size: var(--font-size-1);
+  font-size: max(1rem, var(--font-size-1));
   font-weight: var(--font-weight-6);
   color: var(--gray-0);
   background: var(--green-4);
@@ -81,6 +86,7 @@ h1 {
   cursor: pointer;
   box-shadow: var(--shadow-2);
   transition: background 0.2s, border-color 0.2s;
+  touch-action: manipulation;
 }
 
 .start:hover {
@@ -93,9 +99,11 @@ h1 {
 }
 
 .text {
-  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
   padding: var(--size-2) var(--size-4);
-  font-size: var(--font-size-1);
+  font-size: max(1rem, var(--font-size-1));
   color: var(--gray-9);
   background: var(--white);
   border: 1px solid var(--gray-4);
@@ -118,17 +126,18 @@ h1 {
 .transcript {
   flex: 1;
   min-height: 0;
+  overflow: hidden;
   padding: var(--size-4);
   border: 1px solid var(--gray-3);
   border-radius: var(--radius-2);
   background: var(--gray-0);
-  max-height: 50vh;
   display: flex;
   flex-direction: column;
   gap: var(--size-2);
 }
 
 .transcript h2 {
+  flex-shrink: 0;
   font-size: var(--font-size-4);
   font-weight: var(--font-weight-7);
   margin: 0;
@@ -139,6 +148,8 @@ h1 {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   display: flex;
   flex-direction: column;
   gap: var(--size-2);
@@ -152,7 +163,7 @@ h1 {
 
 .message {
   display: flex;
-  max-width: 80%;
+  max-width: 90%;
 }
 
 .message.user {
@@ -178,6 +189,7 @@ h1 {
   margin: 0;
   font-size: var(--font-size-1);
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
   word-break: break-word;
 }
 
@@ -196,4 +208,55 @@ h1 {
   font-size: var(--font-size-0);
   color: var(--gray-7);
   margin: 0 0 var(--size-1) 0;
+}
+
+@media (min-width: 40rem) {
+  .page {
+    padding: max(var(--size-6), env(safe-area-inset-top))
+      max(var(--size-6), env(safe-area-inset-right))
+      max(var(--size-6), env(safe-area-inset-bottom))
+      max(var(--size-6), env(safe-area-inset-left));
+    gap: var(--size-6);
+  }
+
+  header {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--size-4);
+  }
+
+  .controls {
+    flex-direction: row;
+    align-items: stretch;
+  }
+
+  .start {
+    width: auto;
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .text {
+    flex: 1;
+    width: auto;
+  }
+
+  .message {
+    max-width: min(80%, 42rem);
+  }
+}
+
+@media (max-height: 30rem) {
+  .page {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .transcript {
+    max-height: 70vh;
+    max-height: 70dvh;
+  }
 }
