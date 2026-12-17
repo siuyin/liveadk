@@ -1,4 +1,5 @@
 @import url('https://unpkg.com/open-props/open-props.min.css');
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;700&family=Noto+Sans:wght@400;700&display=swap');
 
 * {
   box-sizing: border-box;
@@ -6,7 +7,7 @@
 
 body {
   margin: 0;
-  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  font-family: 'Noto Sans Tamil', 'Noto Sans', system-ui, -apple-system, sans-serif;
   font-size: var(--font-size-fluid-1);
   color: var(--gray-11);
   background: var(--white);
