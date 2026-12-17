@@ -122,19 +122,78 @@ h1 {
   border: 1px solid var(--gray-3);
   border-radius: var(--radius-2);
   background: var(--gray-0);
-  overflow-y: auto;
   max-height: 50vh;
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2);
 }
 
 .transcript h2 {
   font-size: var(--font-size-4);
   font-weight: var(--font-weight-7);
-  margin: 0 0 var(--size-2) 0;
+  margin: 0;
   color: var(--gray-11);
 }
 
-.transcript p {
+.messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2);
+}
+
+.placeholder {
   margin: 0;
   color: var(--gray-7);
   font-size: var(--font-size-1);
+}
+
+.message {
+  display: flex;
+  max-width: 80%;
+}
+
+.message.user {
+  align-self: flex-end;
+}
+
+.message.agent {
+  align-self: flex-start;
+}
+
+.bubble {
+  padding: var(--size-2) var(--size-3);
+  border-radius: var(--radius-2);
+  background: var(--gray-2);
+  color: var(--gray-11);
+}
+
+.message.user .bubble {
+  background: var(--indigo-2);
+}
+
+.bubble-text {
+  margin: 0;
+  font-size: var(--font-size-1);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.typing-indicator::after {
+  content: "…";
+}
+
+.system-message {
+  align-self: center;
+  color: var(--gray-7);
+  font-size: var(--font-size-0);
+  font-style: italic;
+}
+
+.console-entry {
+  font-size: var(--font-size-0);
+  color: var(--gray-7);
+  margin: 0 0 var(--size-1) 0;
 }

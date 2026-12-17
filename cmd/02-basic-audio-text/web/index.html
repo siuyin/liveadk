@@ -14,19 +14,21 @@
       <h1>LiveAgent</h1>
       <p class="subtitle">Voice assistant — ask about the weather or search the web</p>
     </div>
-    <span class="badge">Ready to talk</span>
+    <span id="badge" class="badge">Ready to talk</span>
   </header>
 
   <div class="controls">
-    <button class="start">Start Voice Session</button>
-    <input type="text" class="text" placeholder="Or type: &quot;What's the weather in New York?&quot;">
+    <button id="startBtn" class="start">Start Voice Session</button>
+    <input id="textInput" type="text" class="text" placeholder="Or type: &quot;What's the weather in New York?&quot;">
   </div>
 
   <section class="transcript">
     <h2>Transcript</h2>
-    <p>No transcript yet — start a voice session and ask a question.</p>
+    <div id="messages" class="messages">
+      <p class="placeholder">No transcript yet — start a voice session and ask a question.</p>
+    </div>
   </section>
 
-  <script type="module" src="app.js"></script>
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>
