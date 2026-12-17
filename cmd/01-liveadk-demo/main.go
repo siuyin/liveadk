@@ -127,7 +127,6 @@ func newTavilySearchToolMust() tool.Tool {
 		Name:        "tavily_search",
 		Description: "Search the web using Tavily to find current information.",
 	}, func(ctx agent.Context, args tavilySearchArgs) (string, error) {
-		log.Printf("tavily search query: %q", args.Query)
 		apiKey := os.Getenv("TAVILY_API_KEY")
 		if apiKey == "" {
 			return "", fmt.Errorf("tavily API key not set")

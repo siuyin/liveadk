@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"strings"
 
@@ -36,6 +37,7 @@ func NewTavilySearch() (tool.Tool, error) {
 		Name:        "tavily_search",
 		Description: "Search the web using Tavily to find current information.",
 	}, func(ctx agent.Context, args tavilySearchArgs) (string, error) {
+		log.Printf("tavily search query: %q", args.Query)
 		return searchTavily(apiKey, args.Query)
 	})
 }
