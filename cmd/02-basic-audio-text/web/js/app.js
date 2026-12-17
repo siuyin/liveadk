@@ -1,7 +1,7 @@
 // app.js: Application orchestration for the LiveAgent demo.
 
 import { initUI, addConsoleEntry, addSystemMessage, updateConnectionStatus, setStatusConnecting } from "./ui.js";
-import { config } from "./config.js";
+import { config, getSessionId } from "./config.js";
 import { connectWebsocket, getWebSocketUrl } from "./websocket.js";
 import { toggleAudioStreaming, setWebsocket as setAudioWebsocket } from "./audio.js";
 import { createLiveClient } from "./live-client.js";
@@ -39,52 +39,53 @@ function connect() {
   clearReconnectTimers();
   const wsUrl = getWebSocketUrl();
   setStatusConnecting();
-  websocket = connectWebsocket(wsUrl, {
-    onOpen: () => {
-      clearReconnectTimers();
-      updateConnectionStatus(true, "Connected");
-      startBtn.disabled = false;
-      startBtn.textContent = "🎤 Start Voice Session";
-      addConsoleEntry("incoming", "WebSocket Connected", {
-        userId: config.userId,
-        sessionId: config.sessionId,
-        url: wsUrl,
-      }, "🔌", "system");
-    },
-    onMessage: (event) => {
-      client.handleIncomingMessage(event.data);
-    },
-    onClose: (e) => {
-      clearReconnectTimers();
-      startBtn.disabled = true;
-      let secondsRemaining = Math.round(RECONNECT_DELAY_MS / 1000);
-      updateConnectionStatus(false, `Reconnecting in ${secondsRemaining}s…`);
-      reconnectCountdown = setInterval(() => {
-        secondsRemaining -= 1;
-        if (secondsRemaining <= 0) {
-          clearInterval(reconnectCountdown);
-          reconnectCountdown = null;
-          updateConnectionStatus(false, "Reconnecting…");
-          return;
-        }
+      websocket = connectWebsocket(wsUrl, {
+      onOpen: () => {
+        clearReconnectTimers();
+        updateConnectionStatus(true, "Connected");
+        startBtn.disabled = false;
+        startBtn.textContent = "🎤 Start Voice Session";
+        addConsoleEntry("incoming", "WebSocket Connected", {
+          userId: config.userId,
+          sessionId: getSessionId(),
+          url: wsUrl,
+        }, "🔌", "system");
+      },
+      onMessage: (event) => {
+        client.handleIncomingMessage(event.data);
+      },
+      onClose: (e) => {
+        clearReconnectTimers();
+        config.sessionId = generateNewSessionId();
+        startBtn.disabled = true;
+        let secondsRemaining = Math.round(RECONNECT_DELAY_MS / 1000);
         updateConnectionStatus(false, `Reconnecting in ${secondsRemaining}s…`);
-      }, 1000);
-      addConsoleEntry("error", "WebSocket Disconnected", {
-        status: e.reason || "Connection closed",
-        code: e.code,
-        reconnecting: true,
-        reconnectDelay: `${secondsRemaining} seconds`,
-      }, "🔌", "system");
-      reconnectTimer = setTimeout(connect, RECONNECT_DELAY_MS);
-    },
-    onError: (e) => {
-      updateConnectionStatus(false, "Error");
-      addConsoleEntry("error", "WebSocket Error", {
-        error: e.type,
-        message: "Connection error occurred",
-      }, "⚠️", "system");
-    },
-  });
+        reconnectCountdown = setInterval(() => {
+          secondsRemaining -= 1;
+          if (secondsRemaining <= 0) {
+            clearInterval(reconnectCountdown);
+            reconnectCountdown = null;
+            updateConnectionStatus(false, "Reconnecting…");
+            return;
+          }
+          updateConnectionStatus(false, `Reconnecting in ${secondsRemaining}s…`);
+        }, 1000);
+        addConsoleEntry("error", "WebSocket Disconnected", {
+          status: e.reason || "Connection closed",
+          code: e.code,
+          reconnecting: true,
+          reconnectDelay: `${secondsRemaining} seconds`,
+        }, "🔌", "system");
+        reconnectTimer = setTimeout(connect, RECONNECT_DELAY_MS);
+      },
+      onError: (e) => {
+        updateConnectionStatus(false, "Error");
+        addConsoleEntry("error", "WebSocket Error", {
+          error: e.type,
+          message: "Connection error occurred",
+        }, "⚠️", "system");
+      },
+    });
   setAudioWebsocket(websocket);
 }
 

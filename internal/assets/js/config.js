@@ -35,3 +35,14 @@ export const config = {
   userId: injected.userId ?? dataset.userId ?? "demo-user",
   sessionId: injected.sessionId ?? dataset.sessionId ?? generateId("demo-session"),
 };
+
+export function getSessionId() {
+  return config.sessionId;
+}
+
+export function generateNewSessionId() {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return "demo-session-" + crypto.randomUUID();
+  }
+  return "demo-session-" + Math.random().toString(36).substring(2);
+}

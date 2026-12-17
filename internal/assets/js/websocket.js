@@ -1,6 +1,6 @@
 // websocket.js: WebSocket transport with no UI or DOM dependencies.
 
-import { config } from "./config.js";
+import { config, getSessionId } from "./config.js";
 
 export function getWebSocketUrl(extraParams = {}) {
   const wsProtocol = window.location.protocol === "https:" ? "wss:" : "ws:";
@@ -8,7 +8,7 @@ export function getWebSocketUrl(extraParams = {}) {
   const params = new URLSearchParams({
     appName: config.appName,
     userId: config.userId,
-    sessionId: config.sessionId,
+    sessionId: getSessionId(),
     ...extraParams,
   });
   return baseUrl + "?" + params.toString();
