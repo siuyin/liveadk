@@ -103,7 +103,13 @@ function connect() {
         } catch (e) {
           adkEvent = null;
         }
+        if (adkEvent && adkEvent.inputTranscription) {
+          showSpinner();
+        }
         if (adkEvent && isVoiceResponse(adkEvent)) {
+          hideSpinner();
+        }
+        if (adkEvent && adkEvent.turnComplete === true) {
           hideSpinner();
         }
         client.handleIncomingMessage(event.data);
