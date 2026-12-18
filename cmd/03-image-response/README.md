@@ -31,6 +31,10 @@ cd internal/assets && npm install && npm test
 | `TAVILY_API_KEY` | (required) | Tavily Search API key (web search tool) |
 | `TAVILY_IMAGE_QUERY_PATTERN` | `image|picture|photo|pic|screenshot|diagram|chart` | Regex (case-insensitive) matching queries that should return image links via Tavily |
 
+## Images section
+
+The UI renders an **Images** section side by side with the **Transcript** on wider screens (≥ 40rem), and stacked on mobile. When the agent calls the `imgDisp` tool, returned image URLs are rendered into the Images section automatically.
+
 ## Structure
 
 The command embeds only its app-specific assets under `web/` via

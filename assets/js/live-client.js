@@ -21,7 +21,7 @@ import { ensureAudioPlayerStarted, queueAudio, clearAudioBuffer } from "./audio.
 import { sendJson } from "./websocket.js";
 import { summarizeEvent } from "./events.js";
 
-export function createLiveClient() {
+export function createLiveClient({ onFunctionResponse } = {}) {
   let currentMessageId = null;
   let currentBubbleElement = null;
 
@@ -76,6 +76,9 @@ export function createLiveClient() {
     for (const part of adkEvent.content.parts) {
       if (part.functionResponse) {
         console.log("Received function response:", part.functionResponse);
+        if (onFunctionResponse) {
+          onFunctionResponse(part.functionResponse);
+        }
       }
 
       if (part.inlineData) {

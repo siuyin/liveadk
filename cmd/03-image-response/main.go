@@ -44,16 +44,22 @@ func main() {
 		log.Fatalf("create tavily search tool: %v", err)
 	}
 
+	imgdispTool, err := inttool.NewImgDisp()
+	if err != nil {
+		log.Fatalf("create imgdisp tool: %v", err)
+	}
+
 	a, err := llmagent.New(llmagent.Config{
 		Name:        appName,
 		Model:       m,
 		Description: "Agent optimized for real-time bidirectional streaming.",
 		Instruction: `
-You are a real-time voice assistant that can provide image links.
-When ask to show or display an image(s), use the tavilyTool
-  to search for the relevant image, eg. Show images of Eiffel Tower.
-Provide the links in the output transcript.`,
-		Tools: []tool.Tool{tavilyTool},
+You are a real-time voice assistant with image search capabilities.
+
+Use tavily_search for general questions and current information.
+Use imgDisp when the user asks to see images, pictures, photos, or visual content related to a topic.
+When imgDisp returns image URLs, present them to the user and describe what they show.`,
+		Tools: []tool.Tool{tavilyTool, imgdispTool},
 	})
 	if err != nil {
 		log.Fatalf("create agent: %v", err)

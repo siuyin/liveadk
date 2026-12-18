@@ -5,6 +5,7 @@ import { config, getSessionId, generateNewSessionId } from "./config.js";
 import { connectWebsocket, getWebSocketUrl } from "./websocket.js";
 import { toggleAudioStreaming, setWebsocket as setAudioWebsocket } from "./audio.js";
 import { createLiveClient } from "./live-client.js";
+import { renderImages } from "./images.js";
 
 const startBtn = document.getElementById("startBtn");
 const textInput = document.getElementById("textInput");
@@ -16,7 +17,18 @@ initUI({
   showAudioEvents: document.getElementById("showAudioEvents"),
 });
 
-const client = createLiveClient();
+const client = createLiveClient({
+  onFunctionResponse: (fr) => {
+    if (fr.name === "imgDisp") {
+      try {
+        const payload = JSON.parse(fr.response);
+        renderImages(payload.images || []);
+      } catch (e) {
+        console.error("Failed to parse imgDisp response:", e);
+      }
+    }
+  },
+});
 let websocket = null;
 const RECONNECT_DELAY_MS = 5000;
 let reconnectTimer = null;
