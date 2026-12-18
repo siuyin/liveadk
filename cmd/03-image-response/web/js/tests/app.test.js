@@ -88,6 +88,7 @@ describe("app wiring", () => {
     await import("../app.js");
     const onOpen = m.connectOpts?.onOpen;
     if (typeof onOpen === "function") onOpen();
+    await new Promise((resolve) => setTimeout(resolve, 600));
     clientConfig = m.createLiveClient.mock.calls[0]?.[0];
   });
 

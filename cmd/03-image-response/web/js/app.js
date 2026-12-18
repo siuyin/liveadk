@@ -26,6 +26,7 @@ const RECONNECT_DELAY_MS = 5000;
 let websocket = null;
 let reconnectTimer = null;
 let reconnectCountdown = null;
+let introTimer = null;
 
 function clearReconnectTimers() {
   if (reconnectTimer) {
@@ -35,6 +36,10 @@ function clearReconnectTimers() {
   if (reconnectCountdown) {
     clearInterval(reconnectCountdown);
     reconnectCountdown = null;
+  }
+  if (introTimer) {
+    clearTimeout(introTimer);
+    introTimer = null;
   }
 }
 
@@ -100,13 +105,20 @@ function handleOpen(wsUrl) {
 
 function sendIntro() {
   const prompt = "Briefly introduce yourself in one short sentence.";
-  if (!websocket || websocket.readyState !== 1) return;
-  sendJson(websocket, {
-    content: {
-      role: "user",
-      parts: [{ text: prompt }],
-    },
-  });
+  if (introTimer) {
+    clearTimeout(introTimer);
+    introTimer = null;
+  }
+  introTimer = setTimeout(() => {
+    introTimer = null;
+    if (!websocket || websocket.readyState !== 1) return;
+    sendJson(websocket, {
+      content: {
+        role: "user",
+        parts: [{ text: prompt }],
+      },
+    });
+  }, 500);
 }
 
 function handleMessage(event) {

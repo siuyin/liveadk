@@ -170,7 +170,7 @@ h1 {
 
 .image-separator {
   border: none;
-  border-top: 1px solid var(--gray-3);
+  border-top: 3px solid var(--gray-6);
   margin: var(--size-3) 0;
 }
 
