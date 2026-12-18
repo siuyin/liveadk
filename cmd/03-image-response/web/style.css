@@ -154,6 +154,20 @@ h1 {
   color: var(--gray-11);
 }
 
+.image-link {
+  display: block;
+  margin-bottom: var(--size-2);
+}
+
+.image-link__img {
+  max-width: 100%;
+  max-height: 30vh;
+  height: auto;
+  object-fit: contain;
+  display: block;
+  border-radius: var(--radius-2);
+}
+
 .transcript {
   flex: 1;
   min-height: 0;

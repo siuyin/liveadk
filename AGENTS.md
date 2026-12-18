@@ -21,7 +21,8 @@ go vet ./...
 
 # JavaScript tests
 cd cmd/01-liveadk-demo && npm install && npm test
-cd internal/assets && npm install && npm test
+cd cmd/03-image-response/web/js && npm install && npm test
+cd assets && npm install && npm test
 
 # Playwright E2E tests
 cd cmd/01-liveadk-demo/playwright && npm install && npx playwright test
@@ -29,10 +30,10 @@ cd cmd/01-liveadk-demo/playwright && npm install && npx playwright test
 
 ## Code Organization
 
-### `internal/` - Reusable packages
+### Reusable packages (repo root)
 
 - `cfg/` - Configuration loading via `github.com/siuyin/dflt`, base-path normalisation, session IDs
-- `inttool/` - ADK tools (Tavily search)
+- `inttool/` - ADK tools (Tavily search, image display)
 - `svr/` - HTTP server with embedded assets, WebSocket routing, base path support, shared-JS overlay
 - `assets/` - Embedded shared browser modules (`js/`) and vitest tests
 
@@ -40,6 +41,12 @@ cd cmd/01-liveadk-demo/playwright && npm install && npx playwright test
 
 - `main.go` - Loads config, creates agent and server, starts HTTP listener
 - `assets/` - Embedded HTML, CSS, JavaScript (`//go:embed assets`)
+
+### `cmd/03-image-response/` - Image response demo
+
+- `main.go` - Loads config, creates image-capable agent and server, starts HTTP listener
+- `web/` - Embedded app-specific HTML, CSS, JavaScript (`//go:embed web`)
+- `web/js/tests/` - Vitest tests for the page JS
 
 ## Action Mode
 

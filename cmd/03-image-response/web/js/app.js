@@ -18,29 +18,8 @@ initUI({
   showAudioEvents: document.getElementById("showAudioEvents"),
 });
 
-const client = createLiveClient({
-  onFunctionResponse: (fr) => {
-    const name = String(fr.name || "");
-    if (name !== "imgDisp" && name !== "imgdisp") return;
-
-    let raw = fr.response;
-    if (raw && raw.result !== undefined) {
-      raw = raw.result;
-    }
-
-    let payload;
-    try {
-      payload = typeof raw === "string" ? JSON.parse(raw) : raw;
-    } catch (e) {
-      console.error("Failed to parse imgDisp response:", e);
-      return;
-    }
-
-    renderImages(payload.images || []);
-  },
-});
-let websocket = null;
 const RECONNECT_DELAY_MS = 5000;
+let websocket = null;
 let reconnectTimer = null;
 let reconnectCountdown = null;
 
@@ -78,74 +57,106 @@ function isVoiceResponse(adkEvent) {
   );
 }
 
+function handleImgDispResponse(fr) {
+  const name = String(fr.name || "");
+  if (name !== "imgDisp" && name !== "imgdisp") return;
+
+  let raw = fr.response;
+  if (raw && raw.result !== undefined) {
+    raw = raw.result;
+  }
+
+  let payload;
+  try {
+    payload = typeof raw === "string" ? JSON.parse(raw) : raw;
+  } catch (e) {
+    console.error("Failed to parse imgDisp response:", e);
+    return;
+  }
+
+  renderImages(payload.images || []);
+}
+
+const client = createLiveClient({
+  onFunctionResponse: handleImgDispResponse,
+});
+
+function handleOpen(wsUrl) {
+  clearReconnectTimers();
+  updateConnectionStatus(true, "Connected");
+  startBtn.disabled = false;
+  startBtn.textContent = "🎤 Start Voice Session";
+  addConsoleEntry("incoming", "WebSocket Connected", {
+    userId: config.userId,
+    sessionId: getSessionId(),
+    url: wsUrl,
+  }, "🔌", "system");
+}
+
+function handleMessage(event) {
+  let adkEvent;
+  try {
+    adkEvent = JSON.parse(event.data);
+  } catch (e) {
+    adkEvent = null;
+  }
+  if (adkEvent && adkEvent.inputTranscription) {
+    showSpinner();
+  }
+  if (adkEvent && isVoiceResponse(adkEvent)) {
+    hideSpinner();
+  }
+  if (adkEvent && adkEvent.turnComplete === true) {
+    hideSpinner();
+  }
+  client.handleIncomingMessage(event.data);
+}
+
+function handleClose(e) {
+  clearReconnectTimers();
+  config.sessionId = generateNewSessionId();
+  startBtn.disabled = true;
+  let secondsRemaining = Math.round(RECONNECT_DELAY_MS / 1000);
+  updateConnectionStatus(false, `Reconnecting in ${secondsRemaining}s…`);
+  reconnectCountdown = setInterval(() => {
+    secondsRemaining -= 1;
+    if (secondsRemaining <= 0) {
+      clearInterval(reconnectCountdown);
+      reconnectCountdown = null;
+      updateConnectionStatus(false, "Reconnecting…");
+      return;
+    }
+    updateConnectionStatus(false, `Reconnecting in ${secondsRemaining}s…`);
+  }, 1000);
+  addConsoleEntry("error", "WebSocket Disconnected", {
+    status: e.reason || "Connection closed",
+    code: e.code,
+    reconnecting: true,
+    reconnectDelay: `${secondsRemaining} seconds`,
+  }, "🔌", "system");
+  reconnectTimer = setTimeout(connect, RECONNECT_DELAY_MS);
+}
+
+function handleError(e) {
+  updateConnectionStatus(false, "Error");
+  addConsoleEntry("error", "WebSocket Error", {
+    error: e.type,
+    message: "Connection error occurred",
+  }, "⚠️", "system");
+}
+
 // Connect WebSocket
 function connect() {
   console.log("Running connect.");
   clearReconnectTimers();
   const wsUrl = getWebSocketUrl();
   setStatusConnecting();
-      websocket = connectWebsocket(wsUrl, {
-      onOpen: () => {
-        clearReconnectTimers();
-        updateConnectionStatus(true, "Connected");
-        startBtn.disabled = false;
-        startBtn.textContent = "🎤 Start Voice Session";
-        addConsoleEntry("incoming", "WebSocket Connected", {
-          userId: config.userId,
-          sessionId: getSessionId(),
-          url: wsUrl,
-        }, "🔌", "system");
-      },
-      onMessage: (event) => {
-        let adkEvent;
-        try {
-          adkEvent = JSON.parse(event.data);
-        } catch (e) {
-          adkEvent = null;
-        }
-        if (adkEvent && adkEvent.inputTranscription) {
-          showSpinner();
-        }
-        if (adkEvent && isVoiceResponse(adkEvent)) {
-          hideSpinner();
-        }
-        if (adkEvent && adkEvent.turnComplete === true) {
-          hideSpinner();
-        }
-        client.handleIncomingMessage(event.data);
-      },
-      onClose: (e) => {
-        clearReconnectTimers();
-        config.sessionId = generateNewSessionId();
-        startBtn.disabled = true;
-        let secondsRemaining = Math.round(RECONNECT_DELAY_MS / 1000);
-        updateConnectionStatus(false, `Reconnecting in ${secondsRemaining}s…`);
-        reconnectCountdown = setInterval(() => {
-          secondsRemaining -= 1;
-          if (secondsRemaining <= 0) {
-            clearInterval(reconnectCountdown);
-            reconnectCountdown = null;
-            updateConnectionStatus(false, "Reconnecting…");
-            return;
-          }
-          updateConnectionStatus(false, `Reconnecting in ${secondsRemaining}s…`);
-        }, 1000);
-        addConsoleEntry("error", "WebSocket Disconnected", {
-          status: e.reason || "Connection closed",
-          code: e.code,
-          reconnecting: true,
-          reconnectDelay: `${secondsRemaining} seconds`,
-        }, "🔌", "system");
-        reconnectTimer = setTimeout(connect, RECONNECT_DELAY_MS);
-      },
-      onError: (e) => {
-        updateConnectionStatus(false, "Error");
-        addConsoleEntry("error", "WebSocket Error", {
-          error: e.type,
-          message: "Connection error occurred",
-        }, "⚠️", "system");
-      },
-    });
+  websocket = connectWebsocket(wsUrl, {
+    onOpen: () => handleOpen(wsUrl),
+    onMessage: (event) => handleMessage(event),
+    onClose: (e) => handleClose(e),
+    onError: (e) => handleError(e),
+  });
   setAudioWebsocket(websocket);
 }
 
