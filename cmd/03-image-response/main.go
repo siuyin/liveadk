@@ -48,8 +48,12 @@ func main() {
 		Name:        appName,
 		Model:       m,
 		Description: "Agent optimized for real-time bidirectional streaming.",
-		Instruction: "You are a real-time voice assistant.",
-		Tools:       []tool.Tool{tavilyTool},
+		Instruction: `
+You are a real-time voice assistant that can provide image links.
+When ask to show or display an image(s), use the tavilyTool
+  to search for the relevant image, eg. Show images of Eiffel Tower.
+Provide the links in the output transcript.`,
+		Tools: []tool.Tool{tavilyTool},
 	})
 	if err != nil {
 		log.Fatalf("create agent: %v", err)

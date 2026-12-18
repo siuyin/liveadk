@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"regexp"
 	"strings"
 
 	"github.com/siuyin/dflt"
@@ -14,6 +15,8 @@ import (
 	"google.golang.org/adk/v2/tool"
 	"google.golang.org/adk/v2/tool/functiontool"
 )
+
+var imageQueryRe = regexp.MustCompile("(?i)" + dflt.EnvString("TAVILY_IMAGE_QUERY_PATTERN", `image|picture|photo|pic|screenshot|diagram|chart`))
 
 type tavilySearchArgs struct {
 	Query string `json:"query"`
@@ -28,6 +31,12 @@ type tavilyResult struct {
 type tavilyResponse struct {
 	Results []tavilyResult `json:"results"`
 	Answer  string         `json:"answer"`
+	Images  []tavilyImage  `json:"images"`
+}
+
+type tavilyImage struct {
+	URL         string `json:"url"`
+	Description string `json:"description"`
 }
 
 // NewTavilySearch creates a web search tool backed by the Tavily API.
@@ -35,7 +44,7 @@ func NewTavilySearch() (tool.Tool, error) {
 	apiKey := dflt.EnvString("TAVILY_API_KEY", "")
 	return functiontool.New(functiontool.Config{
 		Name:        "tavily_search",
-		Description: "Search the web using Tavily to find current information.",
+		Description: "Search the web using Tavily; returns image links for image-related queries.",
 	}, func(ctx agent.Context, args tavilySearchArgs) (string, error) {
 		log.Printf("tavily search query: %q", args.Query)
 		return searchTavily(apiKey, args.Query)
@@ -47,15 +56,22 @@ func searchTavily(apiKey, query string) (string, error) {
 		return "", fmt.Errorf("tavily API key not set")
 	}
 
-	reqBody, err := json.Marshal(map[string]any{
+	wantImages := imageQueryRe.MatchString(query)
+
+	reqBody := map[string]any{
 		"api_key": apiKey,
 		"query":   query,
-	})
+	}
+	if wantImages {
+		reqBody["include_images"] = true
+		reqBody["include_image_descriptions"] = true
+	}
+	reqBodyBytes, err := json.Marshal(reqBody)
 	if err != nil {
 		return "", fmt.Errorf("marshal tavily request: %w", err)
 	}
 
-	resp, err := http.Post("https://api.tavily.com/search", "application/json", bytes.NewReader(reqBody))
+	resp, err := http.Post("https://api.tavily.com/search", "application/json", bytes.NewReader(reqBodyBytes))
 	if err != nil {
 		return "", fmt.Errorf("tavily search request: %w", err)
 	}
@@ -74,6 +90,20 @@ func searchTavily(apiKey, query string) (string, error) {
 	fmt.Fprintf(&sb, "Tavily search results for %q:\n", query)
 	for _, r := range tavilyResp.Results {
 		fmt.Fprintf(&sb, "- %s: %s (%s)\n", r.Title, r.Content, r.URL)
+	}
+
+	if wantImages && len(tavilyResp.Images) > 0 {
+		fmt.Fprintf(&sb, "\nImages:\n")
+		for _, img := range tavilyResp.Images {
+			if img.URL == "" {
+				continue
+			}
+			if img.Description != "" {
+				fmt.Fprintf(&sb, "- %s: %s\n", img.URL, img.Description)
+			} else {
+				fmt.Fprintf(&sb, "- %s\n", img.URL)
+			}
+		}
 	}
 	return sb.String(), nil
 }

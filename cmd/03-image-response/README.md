@@ -29,6 +29,7 @@ cd internal/assets && npm install && npm test
 | `LIVEAGENT_VOICE` | `Elio` | Prebuilt voice name for agent speech output |
 | `GEMINI_API_KEY` | (required) | Google Generative AI API key |
 | `TAVILY_API_KEY` | (required) | Tavily Search API key (web search tool) |
+| `TAVILY_IMAGE_QUERY_PATTERN` | `image|picture|photo|pic|screenshot|diagram|chart` | Regex (case-insensitive) matching queries that should return image links via Tavily |
 
 ## Structure
 
