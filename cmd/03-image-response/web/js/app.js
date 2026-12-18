@@ -19,14 +19,23 @@ initUI({
 
 const client = createLiveClient({
   onFunctionResponse: (fr) => {
-    if (fr.name === "imgDisp") {
-      try {
-        const payload = JSON.parse(fr.response);
-        renderImages(payload.images || []);
-      } catch (e) {
-        console.error("Failed to parse imgDisp response:", e);
-      }
+    const name = String(fr.name || "");
+    if (name !== "imgDisp" && name !== "imgdisp") return;
+
+    let raw = fr.response;
+    if (raw && raw.result !== undefined) {
+      raw = raw.result;
     }
+
+    let payload;
+    try {
+      payload = typeof raw === "string" ? JSON.parse(raw) : raw;
+    } catch (e) {
+      console.error("Failed to parse imgDisp response:", e);
+      return;
+    }
+
+    renderImages(payload.images || []);
   },
 });
 let websocket = null;

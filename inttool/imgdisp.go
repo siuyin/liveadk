@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"log"
 	"net/http"
-	"strings"
 
 	"github.com/siuyin/dflt"
 	"google.golang.org/adk/v2/agent"
@@ -70,19 +69,5 @@ func searchImgDisp(apiKey, query string) (string, error) {
 		return "", fmt.Errorf("marshal imgdisp response: %w", err)
 	}
 
-	var sb strings.Builder
-	fmt.Fprintf(&sb, "imgDisp search results for %q:\n", query)
-	for _, img := range tavilyResp.Images {
-		if img.URL == "" {
-			continue
-		}
-		if img.Description != "" {
-			fmt.Fprintf(&sb, "- %s: %s\n", img.URL, img.Description)
-		} else {
-			fmt.Fprintf(&sb, "- %s\n", img.URL)
-		}
-	}
-	fmt.Fprintf(&sb, "\n%s\n", string(respJSON))
-
-	return sb.String(), nil
+	return string(respJSON), nil
 }

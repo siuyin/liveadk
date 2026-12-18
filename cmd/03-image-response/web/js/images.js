@@ -8,7 +8,10 @@ export function renderImages(images) {
     el.src = img.url;
     el.alt = img.description || "Image";
     el.style.maxWidth = "100%";
+    el.style.maxHeight = "30vh";
     el.style.height = "auto";
+    el.style.objectFit = "contain";
+    el.style.display = "block";
     el.style.marginBottom = "var(--size-2)";
     el.style.borderRadius = "var(--radius-2)";
     container.appendChild(el);
