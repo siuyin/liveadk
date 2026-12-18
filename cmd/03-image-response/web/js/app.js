@@ -11,6 +11,10 @@ const startBtn = document.getElementById("startBtn");
 const textInput = document.getElementById("textInput");
 const spinner = document.getElementById("spinner");
 
+function main() {
+  connect();
+}
+
 initUI({
   messages: document.getElementById("messages"),
   badge: document.getElementById("badge"),
@@ -210,4 +214,4 @@ startBtn.addEventListener("click", async () => {
   }
 });
 
-connect();
+main();
