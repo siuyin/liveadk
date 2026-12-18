@@ -24,6 +24,7 @@ export function createImageLink(img) {
   el.src = img.url;
   el.alt = img.description || "Image";
   el.className = "image-link__img";
+  el.referrerPolicy = "no-referrer";
 
   link.appendChild(el);
   return link;

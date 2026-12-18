@@ -95,6 +95,7 @@ describe("renderImages", () => {
     expect(img.tagName).toBe("IMG");
     expect(img.src).toBe("https://example.com/img.jpg");
     expect(img.alt).toBe("Eiffel Tower");
+    expect(img.referrerPolicy).toBe("no-referrer");
 
     expect(placeholder.removed).toBe(true);
   });
