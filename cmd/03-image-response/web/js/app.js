@@ -67,13 +67,15 @@ function hideSpinner() {
   spinner.style.display = "none";
 }
 
-function isRealAgentResponse(adkEvent) {
+function isVoiceResponse(adkEvent) {
   if (!adkEvent || typeof adkEvent !== "object") return false;
   if (adkEvent.turnComplete === true) return false;
   if (adkEvent.interrupted === true) return false;
   if (adkEvent.author === "user") return false;
-  if (!adkEvent.content || !Array.isArray(adkEvent.content.parts) || adkEvent.content.parts.length === 0) return false;
-  return true;
+  if (!adkEvent.content || !Array.isArray(adkEvent.content.parts)) return false;
+  return adkEvent.content.parts.some(
+    (part) => part.inlineData && String(part.inlineData.mimeType || "").startsWith("audio/")
+  );
 }
 
 // Connect WebSocket
@@ -101,7 +103,7 @@ function connect() {
         } catch (e) {
           adkEvent = null;
         }
-        if (adkEvent && isRealAgentResponse(adkEvent)) {
+        if (adkEvent && isVoiceResponse(adkEvent)) {
           hideSpinner();
         }
         client.handleIncomingMessage(event.data);
