@@ -30,8 +30,11 @@ function makeEl(tag) {
     querySelector() {
       return null;
     },
-    querySelectorAll() {
-      return [];
+    querySelectorAll(sel) {
+      const cls = sel.startsWith(".") ? sel.slice(1) : null;
+      return this.children.filter(
+        (c) => (cls ? c.className === cls : c.tagName === sel.toUpperCase())
+      );
     },
   };
   return el;
@@ -39,14 +42,26 @@ function makeEl(tag) {
 
 let container;
 let placeholder;
+let notice;
 
 function resetDocument() {
   container = makeEl("div");
   placeholder = makeEl("p");
   placeholder.setAttribute("class", "placeholder");
-  container.querySelector = (sel) => (sel === ".placeholder" ? placeholder : null);
+  notice = makeEl("p");
+  notice.setAttribute("id", "image-notice");
+  notice.style.display = "none";
+  container.querySelector = (sel) => {
+    if (sel === ".placeholder") return placeholder;
+    if (sel === ".image-link") return container.children.find((c) => c.className === "image-link") ?? null;
+    return null;
+  };
   globalThis.document = {
-    getElementById: (id) => (id === "image-disp" ? container : null),
+    getElementById: (id) => {
+      if (id === "image-disp") return container;
+      if (id === "image-notice") return notice;
+      return null;
+    },
     createElement: (tag) => makeEl(tag),
   };
 }
@@ -91,14 +106,42 @@ describe("renderImages", () => {
     expect(img.alt).toBe("Image");
   });
 
+  it("hides the notice initially", async () => {
+    const { renderImages } = await import("../images.js");
+    renderImages([]);
+    expect(notice.style.display).toBe("none");
+  });
+
+  it("shows the notice after rendering images", async () => {
+    const { renderImages } = await import("../images.js");
+    renderImages([{ url: "a.jpg" }]);
+    expect(notice.style.display).toBe("");
+  });
+
   it("appends images across calls (preserve append)", async () => {
     const { renderImages } = await import("../images.js");
     renderImages([{ url: "a.jpg" }]);
     renderImages([{ url: "b.jpg" }]);
 
-    expect(container.children).toHaveLength(2);
+    expect(container.children).toHaveLength(3);
+    expect(container.children[0].tagName).toBe("A");
     expect(container.children[0].href).toBe("a.jpg");
-    expect(container.children[1].href).toBe("b.jpg");
+    expect(container.children[1].tagName).toBe("HR");
+    expect(container.children[2].tagName).toBe("A");
+    expect(container.children[2].href).toBe("b.jpg");
+  });
+
+  it("inserts a separator between sets but not after the last set", async () => {
+    const { renderImages } = await import("../images.js");
+    renderImages([{ url: "a.jpg" }]);
+    renderImages([{ url: "b.jpg" }]);
+
+    const separators = container.querySelectorAll(".image-separator");
+    expect(separators).toHaveLength(1);
+    expect(separators[0].tagName).toBe("HR");
+
+    renderImages([{ url: "c.jpg" }]);
+    expect(container.querySelectorAll(".image-separator")).toHaveLength(2);
   });
 });
 
@@ -110,5 +153,14 @@ describe("clearImages", () => {
 
     clearImages();
     expect(container.innerHTML).toBe('<p class="placeholder">No images yet...</p>');
+  });
+
+  it("hides the notice after clearing images", async () => {
+    const { renderImages, clearImages } = await import("../images.js");
+    renderImages([{ url: "a.jpg" }]);
+    expect(notice.style.display).toBe("");
+
+    clearImages();
+    expect(notice.style.display).toBe("none");
   });
 });

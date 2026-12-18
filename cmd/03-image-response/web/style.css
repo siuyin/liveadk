@@ -168,6 +168,18 @@ h1 {
   border-radius: var(--radius-2);
 }
 
+.image-separator {
+  border: none;
+  border-top: 1px solid var(--gray-3);
+  margin: var(--size-3) 0;
+}
+
+.image-notice {
+  font-size: var(--font-size-0);
+  color: var(--gray-7);
+  margin: var(--size-3) 0 0 0;
+}
+
 .transcript {
   flex: 1;
   min-height: 0;
