@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>LiveAgent</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="page" data-app-name="{{.AppName}}" data-base-path="{{.BasePath}}" data-user-id="{{.UserId}}" data-session-id="{{.SessionId}}">
+
+  <header>
+    <div>
+      <h1>LiveAgent</h1>
+      <p class="subtitle">Image response assistant — ask me to show images from the web</p>
+    </div>
+    <span id="badge" class="badge">Ready to talk</span>
+  </header>
+
+  <div class="controls">
+    <button id="startBtn" class="start">Start Voice Session</button>
+    <input id="textInput" type="text" class="text" placeholder="Or type: &quot;show me the Eiffel tower&quot;">
+  </div>
+
+  <section class="images">
+    <h2>Images</h2>
+    <div id="image-disp" class="image-disp">
+      <p class="placeholder">No images yet...</p>
+    </div>
+  </section>
+
+  <section class="transcript">
+    <h2>Transcript</h2>
+    <div id="messages" class="messages">
+      <p class="placeholder">No transcript yet — start a voice session and make a request.</p>
+    </div>
+  </section>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

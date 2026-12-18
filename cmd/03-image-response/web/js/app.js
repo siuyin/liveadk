@@ -1,0 +1,141 @@
+// app.js: Application orchestration for the LiveAgent demo.
+
+import { initUI, addConsoleEntry, addSystemMessage, updateConnectionStatus, setStatusConnecting } from "./ui.js";
+import { config, getSessionId, generateNewSessionId } from "./config.js";
+import { connectWebsocket, getWebSocketUrl } from "./websocket.js";
+import { toggleAudioStreaming, setWebsocket as setAudioWebsocket } from "./audio.js";
+import { createLiveClient } from "./live-client.js";
+
+const startBtn = document.getElementById("startBtn");
+const textInput = document.getElementById("textInput");
+
+initUI({
+  messages: document.getElementById("messages"),
+  badge: document.getElementById("badge"),
+  consoleContent: document.getElementById("consoleContent"),
+  showAudioEvents: document.getElementById("showAudioEvents"),
+});
+
+const client = createLiveClient();
+let websocket = null;
+const RECONNECT_DELAY_MS = 5000;
+let reconnectTimer = null;
+let reconnectCountdown = null;
+
+function clearReconnectTimers() {
+  if (reconnectTimer) {
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+  }
+  if (reconnectCountdown) {
+    clearInterval(reconnectCountdown);
+    reconnectCountdown = null;
+  }
+}
+
+// Connect WebSocket
+function connect() {
+  console.log("Running connect.");
+  clearReconnectTimers();
+  const wsUrl = getWebSocketUrl();
+  setStatusConnecting();
+      websocket = connectWebsocket(wsUrl, {
+      onOpen: () => {
+        clearReconnectTimers();
+        updateConnectionStatus(true, "Connected");
+        startBtn.disabled = false;
+        startBtn.textContent = "🎤 Start Voice Session";
+        addConsoleEntry("incoming", "WebSocket Connected", {
+          userId: config.userId,
+          sessionId: getSessionId(),
+          url: wsUrl,
+        }, "🔌", "system");
+      },
+      onMessage: (event) => {
+        client.handleIncomingMessage(event.data);
+      },
+      onClose: (e) => {
+        clearReconnectTimers();
+        config.sessionId = generateNewSessionId();
+        startBtn.disabled = true;
+        let secondsRemaining = Math.round(RECONNECT_DELAY_MS / 1000);
+        updateConnectionStatus(false, `Reconnecting in ${secondsRemaining}s…`);
+        reconnectCountdown = setInterval(() => {
+          secondsRemaining -= 1;
+          if (secondsRemaining <= 0) {
+            clearInterval(reconnectCountdown);
+            reconnectCountdown = null;
+            updateConnectionStatus(false, "Reconnecting…");
+            return;
+          }
+          updateConnectionStatus(false, `Reconnecting in ${secondsRemaining}s…`);
+        }, 1000);
+        addConsoleEntry("error", "WebSocket Disconnected", {
+          status: e.reason || "Connection closed",
+          code: e.code,
+          reconnecting: true,
+          reconnectDelay: `${secondsRemaining} seconds`,
+        }, "🔌", "system");
+        reconnectTimer = setTimeout(connect, RECONNECT_DELAY_MS);
+      },
+      onError: (e) => {
+        updateConnectionStatus(false, "Error");
+        addConsoleEntry("error", "WebSocket Error", {
+          error: e.type,
+          message: "Connection error occurred",
+        }, "⚠️", "system");
+      },
+    });
+  setAudioWebsocket(websocket);
+}
+
+// Send a text message
+function sendMessage(message) {
+  client.sendMessage(websocket, message);
+}
+
+// Text input handler
+textInput.addEventListener("change", (e) => {
+  const message = e.target.value.trim();
+  if (message) {
+    sendMessage(message);
+    textInput.value = "";
+  }
+});
+
+// Allow Enter key to send
+textInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    const message = e.target.value.trim();
+    if (message) {
+      sendMessage(message);
+      textInput.value = "";
+    }
+  }
+});
+
+// Start / stop voice session
+startBtn.addEventListener("click", async () => {
+  if (startBtn.classList.contains("active")) {
+    await toggleAudioStreaming();
+    startBtn.classList.remove("active");
+    startBtn.textContent = "🎤 Start Voice Session";
+    updateConnectionStatus(true, "Connected");
+    return;
+  }
+
+  try {
+    const started = await toggleAudioStreaming();
+    if (!started) {
+      return;
+    }
+    startBtn.classList.add("active");
+    startBtn.textContent = "⏹️ Stop Voice Session";
+    updateConnectionStatus(true, "Listening...");
+  } catch (error) {
+    console.error("Failed to start audio:", error);
+    addSystemMessage(`Failed to start audio: ${error.message}`);
+  }
+});
+
+connect();
