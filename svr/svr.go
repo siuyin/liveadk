@@ -18,7 +18,7 @@ import (
 	"google.golang.org/genai"
 
 	"github.com/gorilla/websocket"
-	"github.com/siuyin/liveadk/internal/cfg"
+	"github.com/siuyin/liveadk/cfg"
 )
 
 // Options configures a live agent server.

@@ -31,10 +31,10 @@ import (
 	"google.golang.org/adk/v2/tool"
 	"google.golang.org/genai"
 
-	"github.com/siuyin/liveadk/internal/assets"
-	"github.com/siuyin/liveadk/internal/cfg"
-	"github.com/siuyin/liveadk/internal/inttool"
-	"github.com/siuyin/liveadk/internal/svr"
+	"github.com/siuyin/liveadk/assets"
+	"github.com/siuyin/liveadk/cfg"
+	"github.com/siuyin/liveadk/inttool"
+	"github.com/siuyin/liveadk/svr"
 )
 
 const appName = "basic-audio-text"
