@@ -9,11 +9,15 @@ const m = vi.hoisted(() => ({
   config: { userId: "u", sessionId: "s", basePath: "/" },
   getSessionId: vi.fn(() => "s"),
   generateNewSessionId: vi.fn(() => "s2"),
-  connectWebsocket: vi.fn(() => ({})),
+  connectWebsocket: vi.fn((_url, opts) => {
+    m.connectOpts = opts;
+    return { readyState: 1 };
+  }),
   getWebSocketUrl: vi.fn(() => "ws://example.com/run_live"),
   toggleAudioStreaming: vi.fn(() => Promise.resolve(true)),
   setWebsocket: vi.fn(),
   createLiveClient: vi.fn(() => ({ handleIncomingMessage: vi.fn(), sendMessage: vi.fn() })),
+  sendJson: vi.fn(),
 }));
 
 vi.mock("./ui.js", () => ({
@@ -31,6 +35,7 @@ vi.mock("./config.js", () => ({
 vi.mock("./websocket.js", () => ({
   connectWebsocket: m.connectWebsocket,
   getWebSocketUrl: m.getWebSocketUrl,
+  sendJson: m.sendJson,
 }));
 vi.mock("./audio.js", () => ({
   toggleAudioStreaming: m.toggleAudioStreaming,
@@ -81,6 +86,8 @@ let clientConfig;
 describe("app wiring", () => {
   beforeAll(async () => {
     await import("../app.js");
+    const onOpen = m.connectOpts?.onOpen;
+    if (typeof onOpen === "function") onOpen();
     clientConfig = m.createLiveClient.mock.calls[0]?.[0];
   });
 
@@ -94,5 +101,18 @@ describe("app wiring", () => {
   it("wires onFunctionResponse to a function", () => {
     expect(clientConfig).toBeDefined();
     expect(typeof clientConfig.onFunctionResponse).toBe("function");
+  });
+
+  it("sends an introduction prompt silently on open", () => {
+    expect(m.sendJson).toHaveBeenCalledTimes(1);
+    expect(m.sendJson).toHaveBeenCalledWith(
+      { readyState: 1 },
+      {
+        content: {
+          role: "user",
+          parts: [{ text: "Briefly introduce yourself in one short sentence." }],
+        },
+      }
+    );
   });
 });

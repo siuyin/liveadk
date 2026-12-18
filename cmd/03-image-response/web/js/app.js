@@ -2,7 +2,7 @@
 
 import { initUI, addConsoleEntry, addSystemMessage, updateConnectionStatus, setStatusConnecting } from "./ui.js";
 import { config, getSessionId, generateNewSessionId } from "./config.js";
-import { connectWebsocket, getWebSocketUrl } from "./websocket.js";
+import { connectWebsocket, getWebSocketUrl, sendJson } from "./websocket.js";
 import { toggleAudioStreaming, setWebsocket as setAudioWebsocket } from "./audio.js";
 import { createLiveClient } from "./live-client.js";
 import { renderImages } from "./images.js";
@@ -95,6 +95,18 @@ function handleOpen(wsUrl) {
     sessionId: getSessionId(),
     url: wsUrl,
   }, "🔌", "system");
+  sendIntro();
+}
+
+function sendIntro() {
+  const prompt = "Briefly introduce yourself in one short sentence.";
+  if (!websocket || websocket.readyState !== 1) return;
+  sendJson(websocket, {
+    content: {
+      role: "user",
+      parts: [{ text: prompt }],
+    },
+  });
 }
 
 function handleMessage(event) {
