@@ -241,6 +241,42 @@ h1 {
   margin: 0 0 var(--size-1) 0;
 }
 
+.spinner {
+  display: none;
+  justify-content: center;
+  align-items: center;
+  gap: var(--size-1);
+  padding: var(--size-3);
+}
+
+.spinner-dot {
+  width: var(--size-3);
+  height: var(--size-3);
+  border-radius: 50%;
+  background: var(--indigo-7);
+  animation: bounce 1.4s infinite ease-in-out both;
+}
+
+.spinner-dot:nth-child(1) {
+  animation-delay: -0.32s;
+}
+
+.spinner-dot:nth-child(2) {
+  animation-delay: -0.16s;
+}
+
+@keyframes bounce {
+  0%,
+  100% {
+    transform: scale(0.6);
+    opacity: 0.6;
+  }
+  50% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
 @media (min-width: 40rem) {
   .page {
     padding: max(var(--size-6), env(safe-area-inset-top))

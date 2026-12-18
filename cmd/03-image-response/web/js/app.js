@@ -9,6 +9,7 @@ import { renderImages } from "./images.js";
 
 const startBtn = document.getElementById("startBtn");
 const textInput = document.getElementById("textInput");
+const spinner = document.getElementById("spinner");
 
 initUI({
   messages: document.getElementById("messages"),
@@ -54,6 +55,27 @@ function clearReconnectTimers() {
   }
 }
 
+function showSpinner() {
+  if (!spinner) return;
+  if (spinner.style.display !== "none") return;
+  spinner.style.display = "flex";
+}
+
+function hideSpinner() {
+  if (!spinner) return;
+  if (spinner.style.display === "none") return;
+  spinner.style.display = "none";
+}
+
+function isRealAgentResponse(adkEvent) {
+  if (!adkEvent || typeof adkEvent !== "object") return false;
+  if (adkEvent.turnComplete === true) return false;
+  if (adkEvent.interrupted === true) return false;
+  if (adkEvent.author === "user") return false;
+  if (!adkEvent.content || !Array.isArray(adkEvent.content.parts) || adkEvent.content.parts.length === 0) return false;
+  return true;
+}
+
 // Connect WebSocket
 function connect() {
   console.log("Running connect.");
@@ -73,6 +95,15 @@ function connect() {
         }, "🔌", "system");
       },
       onMessage: (event) => {
+        let adkEvent;
+        try {
+          adkEvent = JSON.parse(event.data);
+        } catch (e) {
+          adkEvent = null;
+        }
+        if (adkEvent && isRealAgentResponse(adkEvent)) {
+          hideSpinner();
+        }
         client.handleIncomingMessage(event.data);
       },
       onClose: (e) => {
@@ -112,6 +143,7 @@ function connect() {
 
 // Send a text message
 function sendMessage(message) {
+  showSpinner();
   client.sendMessage(websocket, message);
 }
 
