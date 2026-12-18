@@ -1,12 +1,13 @@
-# 02-basic-audio-text
+# 03-image-response
 
-Minimal real-time audio + text demo. A Go server serves an embedded web UI and
-bridges it to an ADK live agent over `/run_live`.
+Real-time voice assistant with image search. A Go server serves an embedded web UI and
+bridges it to an ADK live agent over `/run_live`. The agent can search for images using
+Tavily and render them in an Images section side by side with the Transcript.
 
 ## Build & Run
 
 ```bash
-go run ./cmd/02-basic-audio-text
+go run ./cmd/03-image-response
 ```
 
 Open `http://localhost:8080/` (or the URL printed at startup).
@@ -30,10 +31,11 @@ cd internal/assets && npm install && npm test
 | `GEMINI_API_KEY` | (required) | Google Generative AI API key |
 | `TAVILY_API_KEY` | (required) | Tavily Search API key (web search tool) |
 | `TAVILY_IMAGE_QUERY_PATTERN` | `image|picture|photo|pic|screenshot|diagram|chart` | Regex (case-insensitive) matching queries that should return image links via Tavily |
+| `IMAGE_CHECK_TIMEOUT` | `5s` | Max time to wait when validating each image URL with a HEAD request before considering it broken |
 
 ## Images section
 
-The UI renders an **Images** section side by side with the **Transcript** on wider screens (≥ 40rem), and stacked on mobile. When the agent calls the `imgDisp` tool, returned image URLs are rendered into the Images section automatically.
+The UI renders an **Images** section side by side with the **Transcript** on wider screens (≥ 40rem), and stacked on mobile. When the agent calls the `imgDisp` tool, Tavily returns candidate image URLs which are validated with a HEAD request before being sent to the client — only working links (HTTP 2xx) are rendered into the Images section. Invalid URLs are silently dropped. Rendered images are capped at `30vh` height and scrollable within the section.
 
 ## Structure
 
@@ -45,7 +47,7 @@ modules under `internal/assets/js`.
 |---|---|
 | `cmd/02-basic-audio-text/main.go` | Thin wiring: config → ADK model/agent → tools → server |
 | `internal/cfg` | Environment config, base-path normalisation, session IDs |
-| `internal/inttool` | Tavily search tool |
+| `internal/inttool` | Tavily search tools (`tavily_search` for general web info, `imgDisp` for image links) |
 | `internal/assets` | Shared browser modules embedded via `//go:embed js`; `assets.FS()` passed to `svr` |
 | `internal/svr` | Templates, static serving, shared-JS overlay, `run_live` route |
 | `web/index.html` | Template; server injects runtime config as `data-*` attributes on `<body>` |
@@ -137,7 +139,7 @@ variable, defaulting to `Elio`. It is passed to the Gemini Live API through
 `SpeechConfig.VoiceConfig.PrebuiltVoiceConfig.VoiceName`:
 
 ```bash
-LIVEAGENT_VOICE=Elio go run ./cmd/02-basic-audio-text
+LIVEAGENT_VOICE=Elio go run ./cmd/03-image-response
 ```
 
 Supported voice names are Gemini Live prebuilt voices (e.g. `Aoede`, `Charon`,
@@ -153,7 +155,7 @@ attribute injected into `<body>`, so no JS changes are needed.
 Run the backend with `BASE_PATH=/live`:
 
 ```bash
-BASE_PATH=/live go run ./cmd/02-basic-audio-text
+BASE_PATH=/live go run ./cmd/03-image-response
 ```
 
 See `nginx.conf.example` for a complete nginx config proxying `example.com/live`. Key
