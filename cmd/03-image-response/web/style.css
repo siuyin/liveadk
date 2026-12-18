@@ -124,6 +124,15 @@ h1 {
   background: var(--gray-1);
 }
 
+.output {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4);
+}
+
 .images {
   flex: 1;
   min-height: 0;
@@ -246,6 +255,10 @@ h1 {
     justify-content: space-between;
     align-items: flex-start;
     gap: var(--size-4);
+  }
+
+  .output {
+    flex-direction: row;
   }
 
   .controls {
