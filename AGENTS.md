@@ -48,6 +48,12 @@ cd cmd/01-liveadk-demo/playwright && npm install && npx playwright test
 - `web/` - Embedded app-specific HTML, CSS, JavaScript (`//go:embed web`)
 - `web/js/tests/` - Vitest tests for the page JS
 
+### `cmd/04-flight-booking/` - Flight Booking demo
+
+- `main.go` - Loads config, creates flight-capable agent with search + confirm tools and server, starts HTTP listener
+- `web/` - Embedded app-specific HTML, CSS, JavaScript (`//go:embed web`)
+- `web/js/tests/` - Vitest tests for the page JS
+
 ## Action Mode
 
 The default action mode is to plan, discuss, or show fix diffs. Do not make code edits unless explicitly approved or directly and explicitly asked to make a fix.

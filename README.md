@@ -80,5 +80,6 @@ normalisation, and WebSocket URL building in `assets`.
   - `assets` - embedded shared browser modules and their vitest tests
 - `cmd/02-basic-audio-text/` - application entry (`main.go`) and embedded assets (`web/`); basic audio and text mode quick start
 - `cmd/01-liveadk-demo/` - application entry (`main.go`) and embedded assets (`static/`); shows the full capabilities of the live models (audio, image, video and text), for more complex use cases
+- `cmd/04-flight-booking/` - application entry (`main.go`) and embedded assets (`web/`); flight search and booking demo
 
 See `AGENTS.md` for full project conventions.

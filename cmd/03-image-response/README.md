@@ -146,27 +146,3 @@ Supported voice names are Gemini Live prebuilt voices (e.g. `Aoede`, `Charon`,
 `Fenrir`, `Kore`, `Puck`, `Zephyr`, `Elio`). Set `LIVEAGENT_VOICE=` to use the
 Gemini default voice.
 
-## Reverse Proxy (nginx)
-
-The server is already base-path aware: routes, static assets, and the WebSocket URL
-are all relative to `BASE_PATH`. The client reads `basePath` from the `data-base-path`
-attribute injected into `<body>`, so no JS changes are needed.
-
-Run the backend with `BASE_PATH=/live`:
-
-```bash
-BASE_PATH=/live go run ./cmd/03-image-response
-```
-
-See `nginx.conf.example` for a complete nginx config proxying `example.com/live`. Key
-points:
-
-- `proxy_pass http://backend;` (no trailing path) so the `/live/` prefix reaches the
-  backend unchanged; the backend strips it internally for static files and matches
-  routes including the prefix.
-- `proxy_pass http://backend/;` (with trailing path) would strip `/live/` and break
-  routing, so do not use it.
-- WebSocket upgrade headers (`Upgrade`, `Connection`) are required for `/live/run_live`.
-- Add `location = /live { return 301 /live/; }` so the no-trailing-slash form works,
-  since asset URLs resolve relative to the document URL ending in `/`.
-
