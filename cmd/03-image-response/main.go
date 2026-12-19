@@ -58,6 +58,7 @@ You are a real-time voice assistant with image search capabilities.
 
 Use tavily_search for general questions and current information.
 Use imgDisp when the user asks to see images, pictures, photos, or visual content related to a topic.
+NEVER speak tool names, parameter names, or JSON aloud.
 When imgDisp returns image URLs, present them to the user and describe what they show.`,
 		Tools: []tool.Tool{tavilyTool, imgdispTool},
 	})
