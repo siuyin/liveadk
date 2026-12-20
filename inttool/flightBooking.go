@@ -335,6 +335,8 @@ type confirmBookingArgs struct {
 	Names           []string `json:"names"`
 	PassportNumbers []string `json:"passport_numbers"`
 	Date            string   `json:"date"`
+	SpecialRequests []string `json:"special_requests"`
+	Class           string   `json:"class"`
 }
 
 // bookingConfirmation is the response from the confirm flight booking tool.
@@ -346,6 +348,8 @@ type bookingConfirmation struct {
 	Names            []string `json:"names"`
 	PassportNumbers  []string `json:"passport_numbers"`
 	Date             string   `json:"date"`
+	SpecialRequests  []string `json:"special_requests"`
+	Class            string   `json:"class"`
 }
 
 // generateConfirmationCode returns a random confirmation code like ADK-XXXXXX.
@@ -368,6 +372,10 @@ func confirmFlightBooking(args confirmBookingArgs) (string, error) {
 		return bookingConfirmationError("invalid passenger count"), nil
 	}
 
+	if args.Class == "" {
+		args.Class = "Economy"
+	}
+
 	found := false
 	for _, f := range allFlights {
 		if strings.EqualFold(f.FlightNumber, args.FlightNumber) {
@@ -387,6 +395,8 @@ func confirmFlightBooking(args confirmBookingArgs) (string, error) {
 		Names:            args.Names,
 		PassportNumbers:  args.PassportNumbers,
 		Date:             args.Date,
+		SpecialRequests:  args.SpecialRequests,
+		Class:            args.Class,
 	}
 	out, err := json.Marshal(resp)
 	if err != nil {
@@ -411,8 +421,9 @@ func bookingConfirmationError(message string) string {
 // NewConfirmFlightBooking creates a flight booking confirmation tool backed by dummy data.
 func NewConfirmFlightBooking() (tool.Tool, error) {
 	return functiontool.New(functiontool.Config{
-		Name:        "confirmFlightBookingTool",
-		Description: "Confirm or book a specific flight. Provide flight number, number of passengers, passenger names, passport numbers and departure date.",
+		Name: "confirmFlightBookingTool",
+		Description: `Confirm or book a specific flight.
+Provide flight number, number of passengers, passenger names, passport numbers, departure date, class (economy or business), and any optional special requests (e.g. vegetarian meal, wheelchair assistance).`,
 	}, func(ctx agent.Context, args confirmBookingArgs) (string, error) {
 		log.Printf("flight booking confirm: %+v", args)
 		return confirmFlightBooking(args)

@@ -474,12 +474,15 @@ func TestConfirmFlightBookingSuccess(t *testing.T) {
 
 	names := []string{"Alice Smith", "Bob Smith"}
 	passports := []string{"P12345678", "P87654321"}
+	specialRequests := []string{"vegetarian meal", "wheelchair assistance"}
 	resp, err := confirmFlightBooking(confirmBookingArgs{
 		FlightNumber:    sq102.FlightNumber,
 		Passengers:      2,
 		Names:           names,
 		PassportNumbers: passports,
 		Date:            "2026-01-05",
+		SpecialRequests: specialRequests,
+		Class:           "Business",
 	})
 	if err != nil {
 		t.Fatalf("confirmFlightBooking success error: %v", err)
@@ -510,6 +513,12 @@ func TestConfirmFlightBookingSuccess(t *testing.T) {
 	}
 	if out.Date != "2026-01-05" {
 		t.Errorf("date = %q, want %q", out.Date, "2026-01-05")
+	}
+	if !slicesEqual(out.SpecialRequests, specialRequests) {
+		t.Errorf("special_requests = %q, want %q", out.SpecialRequests, specialRequests)
+	}
+	if out.Class != "Business" {
+		t.Errorf("class = %q, want %q", out.Class, "Business")
 	}
 }
 
@@ -570,6 +579,12 @@ func TestConfirmFlightBookingErrors(t *testing.T) {
 			}
 			if out.Date != "" {
 				t.Errorf("date = %q, want empty on error", out.Date)
+			}
+			if len(out.SpecialRequests) != 0 {
+				t.Errorf("special_requests = %q, want empty on error", out.SpecialRequests)
+			}
+			if out.Class != "" {
+				t.Errorf("class = %q, want empty on error", out.Class)
 			}
 		})
 	}
