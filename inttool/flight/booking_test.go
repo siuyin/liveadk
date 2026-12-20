@@ -1,4 +1,4 @@
-package inttool
+package flight
 
 import (
 	"encoding/json"
@@ -33,7 +33,7 @@ func TestWeekdayFromDate(t *testing.T) {
 		{"2026-01-05", "Monday", false},
 		{"2026-01-06", "Tuesday", false},
 		{"05 Jan 2006", "Thursday", false},
-		{"Jan 05, 2026", "Monday", false},
+		{"Jan 05, 2006", "Thursday", false},
 		{"2026-01-05T00:00:00Z", "Monday", false},
 		{"", "", true},
 		{"not-a-date", "", true},
@@ -309,6 +309,7 @@ func TestSearchFlightsRelativeDate(t *testing.T) {
 		for _, day := range f.DaysOfWeek {
 			if strings.EqualFold(day, "Monday") {
 				found = true
+				break
 			}
 		}
 		if !found {

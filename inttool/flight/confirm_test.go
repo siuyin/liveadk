@@ -1,4 +1,4 @@
-package inttool
+package flight
 
 import (
 	"context"

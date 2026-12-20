@@ -1,4 +1,4 @@
-package inttool
+package flight
 
 import (
 	"context"
@@ -106,8 +106,6 @@ func rejectBookingNode(_ context.Context, st *bookingWorkflowState) (string, err
 		Names:           st.Args.Names,
 		PassportNumbers: st.Args.PassportNumbers,
 		Date:            st.Args.Date,
-		//NoFlyCleared:    st.NoFlyCleared,
-		//WorkflowSteps:   st.StepLog,
 	}
 	return nodeEnd, nil
 }

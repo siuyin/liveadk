@@ -1,5 +1,5 @@
-// Package inttool provides ADK tools used by the demo agents.
-package inttool
+// Package flight provides ADK tools for flight search and confirmation.
+package flight
 
 import (
 	"embed"
@@ -90,7 +90,7 @@ var wordToNum = map[string]int{
 	"seven": 7,
 	"eight": 8,
 	"nine":  9,
-	"ten":   10,
+	"ten":  10,
 }
 
 // weekdays maps weekday names (any case) to their time.Weekday value.

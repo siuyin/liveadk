@@ -18,7 +18,7 @@ import (
 
 	"github.com/siuyin/liveadk/assets"
 	"github.com/siuyin/liveadk/cfg"
-	"github.com/siuyin/liveadk/inttool"
+	"github.com/siuyin/liveadk/inttool/flight"
 	"github.com/siuyin/liveadk/svr"
 )
 
@@ -39,12 +39,12 @@ func main() {
 		log.Fatalf("create model: %v", err)
 	}
 
-	flightBookingTool, err := inttool.NewFlightBooking()
+	flightBookingTool, err := flight.NewFlightBooking()
 	if err != nil {
 		log.Fatalf("create flightBooking tool: %v", err)
 	}
 
-	confirmFlightBookingTool, err := inttool.NewConfirmFlightBooking()
+	confirmFlightBookingTool, err := flight.NewConfirmFlightBooking()
 	if err != nil {
 		log.Fatalf("create confirmFlightBooking tool: %v", err)
 	}
