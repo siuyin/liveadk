@@ -426,6 +426,6 @@ func NewConfirmFlightBooking() (tool.Tool, error) {
 Provide flight number, number of passengers, passenger names, passport numbers, departure date, class (economy or business), and any optional special requests (e.g. vegetarian meal, wheelchair assistance).`,
 	}, func(ctx agent.Context, args confirmBookingArgs) (string, error) {
 		log.Printf("flight booking confirm: %+v", args)
-		return confirmFlightBooking(args)
+		return runBookingWorkflow(ctx, args, nil)
 	})
 }
