@@ -1,5 +1,5 @@
-// Package inttool provides ADK tools used by the demo agents.
-package inttool
+// Package search provides ADK tools for web search via the Tavily API.
+package search
 
 import (
 	"bytes"
@@ -16,27 +16,36 @@ import (
 	"google.golang.org/adk/v2/tool/functiontool"
 )
 
+// httpClient is the injectable HTTP client; tests override it with a test server.
+var httpClient = http.DefaultClient
+
+// searchURL is the injectable Tavily endpoint; tests override it with a test server.
+var searchURL = "https://api.tavily.com/search"
+
 var imageQueryRe = regexp.MustCompile("(?i)" + dflt.EnvString("TAVILY_IMAGE_QUERY_PATTERN", `image|picture|photo|pic|screenshot|diagram|chart`))
 
 type tavilySearchArgs struct {
 	Query string `json:"query"`
 }
 
-type tavilyResult struct {
+// Image is a Tavily image result.
+type Image struct {
+	URL         string `json:"url"`
+	Description string `json:"description"`
+}
+
+// Response is the Tavily search API response.
+type Response struct {
+	Results []Result `json:"results"`
+	Answer  string   `json:"answer"`
+	Images  []Image  `json:"images"`
+}
+
+// Result is a single Tavily search result.
+type Result struct {
 	Title   string `json:"title"`
 	URL     string `json:"url"`
 	Content string `json:"content"`
-}
-
-type tavilyResponse struct {
-	Results []tavilyResult `json:"results"`
-	Answer  string         `json:"answer"`
-	Images  []tavilyImage  `json:"images"`
-}
-
-type tavilyImage struct {
-	URL         string `json:"url"`
-	Description string `json:"description"`
 }
 
 // NewTavilySearch creates a web search tool backed by the Tavily API.
@@ -71,7 +80,7 @@ func searchTavily(apiKey, query string) (string, error) {
 		return "", fmt.Errorf("marshal tavily request: %w", err)
 	}
 
-	resp, err := http.Post("https://api.tavily.com/search", "application/json", bytes.NewReader(reqBodyBytes))
+	resp, err := httpClient.Post(searchURL, "application/json", bytes.NewReader(reqBodyBytes))
 	if err != nil {
 		return "", fmt.Errorf("tavily search request: %w", err)
 	}
@@ -81,7 +90,7 @@ func searchTavily(apiKey, query string) (string, error) {
 		return "", fmt.Errorf("tavily search status %d", resp.StatusCode)
 	}
 
-	var tavilyResp tavilyResponse
+	var tavilyResp Response
 	if err := json.NewDecoder(resp.Body).Decode(&tavilyResp); err != nil {
 		return "", fmt.Errorf("decode tavily response: %w", err)
 	}

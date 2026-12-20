@@ -18,7 +18,8 @@ import (
 
 	"github.com/siuyin/liveadk/assets"
 	"github.com/siuyin/liveadk/cfg"
-	"github.com/siuyin/liveadk/inttool"
+	"github.com/siuyin/liveadk/inttool/img"
+	"github.com/siuyin/liveadk/inttool/search"
 	"github.com/siuyin/liveadk/svr"
 )
 
@@ -39,12 +40,12 @@ func main() {
 		log.Fatalf("create model: %v", err)
 	}
 
-	tavilyTool, err := inttool.NewTavilySearch()
+	tavilyTool, err := search.NewTavilySearch()
 	if err != nil {
 		log.Fatalf("create tavily search tool: %v", err)
 	}
 
-	imgdispTool, err := inttool.NewImgDisp()
+	imgdispTool, err := img.NewImgDisp()
 	if err != nil {
 		log.Fatalf("create imgdisp tool: %v", err)
 	}

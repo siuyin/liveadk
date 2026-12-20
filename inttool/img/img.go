@@ -1,5 +1,5 @@
-// Package inttool provides ADK tools used by the demo agents.
-package inttool
+// Package img provides ADK tools for image search via the Tavily API.
+package img
 
 import (
 	"bytes"
@@ -15,14 +15,29 @@ import (
 	"google.golang.org/adk/v2/agent"
 	"google.golang.org/adk/v2/tool"
 	"google.golang.org/adk/v2/tool/functiontool"
+
+	"github.com/siuyin/liveadk/inttool/search"
 )
 
-type imgdispArgs struct {
+// httpClient is the injectable HTTP client; tests override it with a test server.
+var httpClient = http.DefaultClient
+
+// headClient is the injectable client for HEAD image validation.
+var headClient = &http.Client{
+	CheckRedirect: func(req *http.Request, via []*http.Request) error {
+		return http.ErrUseLastResponse
+	},
+}
+
+// searchURL is the injectable Tavily endpoint; tests override it with a test server.
+var searchURL = "https://api.tavily.com/search"
+
+type args struct {
 	Query string `json:"query"`
 }
 
-type imgdispResponse struct {
-	Images []tavilyImage `json:"images"`
+type response struct {
+	Images []search.Image `json:"images"`
 }
 
 // NewImgDisp creates an image search tool backed by the Tavily API.
@@ -31,7 +46,7 @@ func NewImgDisp() (tool.Tool, error) {
 	return functiontool.New(functiontool.Config{
 		Name:        "imgDisp",
 		Description: "Search for images using Tavily; returns image URLs and descriptions for display.",
-	}, func(ctx agent.Context, args imgdispArgs) (string, error) {
+	}, func(ctx agent.Context, args args) (string, error) {
 		log.Printf("imgdisp search query: %q", args.Query)
 		return searchImgDisp(apiKey, args.Query)
 	})
@@ -52,7 +67,7 @@ func searchImgDisp(apiKey, query string) (string, error) {
 		return "", fmt.Errorf("marshal imgdisp request: %w", err)
 	}
 
-	resp, err := http.Post("https://api.tavily.com/search", "application/json", bytes.NewReader(reqBody))
+	resp, err := httpClient.Post(searchURL, "application/json", bytes.NewReader(reqBody))
 	if err != nil {
 		return "", fmt.Errorf("imgdisp search request: %w", err)
 	}
@@ -62,7 +77,7 @@ func searchImgDisp(apiKey, query string) (string, error) {
 		return "", fmt.Errorf("imgdisp search status %d", resp.StatusCode)
 	}
 
-	var tavilyResp tavilyResponse
+	var tavilyResp search.Response
 	if err := json.NewDecoder(resp.Body).Decode(&tavilyResp); err != nil {
 		return "", fmt.Errorf("decode imgdisp response: %w", err)
 	}
@@ -72,13 +87,7 @@ func searchImgDisp(apiKey, query string) (string, error) {
 	if err != nil {
 		timeout = 5 * time.Second
 	}
-	client := &http.Client{Timeout: timeout}
-	noRedirectClient := &http.Client{
-		Timeout: client.Timeout,
-		CheckRedirect: func(req *http.Request, via []*http.Request) error {
-			return http.ErrUseLastResponse
-		},
-	}
+	headClient.Timeout = timeout
 
 	images := tavilyResp.Images
 	if len(images) > 10 {
@@ -86,7 +95,7 @@ func searchImgDisp(apiKey, query string) (string, error) {
 	}
 
 	type checkedImage struct {
-		img   tavilyImage
+		img   search.Image
 		valid bool
 	}
 	results := make([]checkedImage, len(images))
@@ -94,21 +103,21 @@ func searchImgDisp(apiKey, query string) (string, error) {
 	var wg sync.WaitGroup
 	for i, img := range images {
 		wg.Add(1)
-		go func(i int, img tavilyImage) {
+		go func(i int, img search.Image) {
 			defer wg.Done()
-			results[i] = checkedImage{img: img, valid: imageURLValid(noRedirectClient, img.URL)}
+			results[i] = checkedImage{img: img, valid: imageURLValid(headClient, img.URL)}
 		}(i, img)
 	}
 	wg.Wait()
 
-	var validImages []tavilyImage
+	var validImages []search.Image
 	for _, r := range results {
 		if r.valid {
 			validImages = append(validImages, r.img)
 		}
 	}
 
-	respJSON, err := json.Marshal(imgdispResponse{Images: validImages})
+	respJSON, err := json.Marshal(response{Images: validImages})
 	if err != nil {
 		return "", fmt.Errorf("marshal imgdisp response: %w", err)
 	}
