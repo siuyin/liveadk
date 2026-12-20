@@ -330,16 +330,22 @@ func NewFlightBooking() (tool.Tool, error) {
 
 // confirmBookingArgs are the inputs to the confirm flight booking tool.
 type confirmBookingArgs struct {
-	FlightNumber string `json:"flight_number"`
-	Passengers   int    `json:"passengers"`
+	FlightNumber    string   `json:"flight_number"`
+	Passengers      int      `json:"passengers"`
+	Names           []string `json:"names"`
+	PassportNumbers []string `json:"passport_numbers"`
+	Date            string   `json:"date"`
 }
 
 // bookingConfirmation is the response from the confirm flight booking tool.
 type bookingConfirmation struct {
-	BookingStatus    string `json:"booking_status"`
-	ConfirmationCode string `json:"confirmation_code"`
-	FlightNumber     string `json:"flight_number"`
-	Passengers       int    `json:"passengers"`
+	BookingStatus    string   `json:"booking_status"`
+	ConfirmationCode string   `json:"confirmation_code"`
+	FlightNumber     string   `json:"flight_number"`
+	Passengers       int      `json:"passengers"`
+	Names            []string `json:"names"`
+	PassportNumbers  []string `json:"passport_numbers"`
+	Date             string   `json:"date"`
 }
 
 // generateConfirmationCode returns a random confirmation code like ADK-XXXXXX.
@@ -378,6 +384,9 @@ func confirmFlightBooking(args confirmBookingArgs) (string, error) {
 		ConfirmationCode: generateConfirmationCode(),
 		FlightNumber:     args.FlightNumber,
 		Passengers:       args.Passengers,
+		Names:            args.Names,
+		PassportNumbers:  args.PassportNumbers,
+		Date:             args.Date,
 	}
 	out, err := json.Marshal(resp)
 	if err != nil {
@@ -403,7 +412,7 @@ func bookingConfirmationError(message string) string {
 func NewConfirmFlightBooking() (tool.Tool, error) {
 	return functiontool.New(functiontool.Config{
 		Name:        "confirmFlightBookingTool",
-		Description: "Confirm or book a specific flight. Provide flight number and number of passengers.",
+		Description: "Confirm or book a specific flight. Provide flight number, number of passengers, passenger names, passport numbers and departure date.",
 	}, func(ctx agent.Context, args confirmBookingArgs) (string, error) {
 		log.Printf("flight booking confirm: %+v", args)
 		return confirmFlightBooking(args)

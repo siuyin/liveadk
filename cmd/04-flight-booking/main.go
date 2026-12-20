@@ -58,6 +58,7 @@ You are a real-time voice assistant with flight booking capabilities.
 
 Use flightBookingTool when the user asks about available flights.
 Use confirmFlightBookingTool when the user wishes to confirm or book a specific flight.
+Before confirming, ask the user for each passenger's name and passport number.
 NEVER speak tool names, parameter names, or JSON aloud.
 `,
 		Tools: []tool.Tool{flightBookingTool, confirmFlightBookingTool},

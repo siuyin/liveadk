@@ -234,6 +234,20 @@ func TestSearchFlights(t *testing.T) {
 	}
 }
 
+// slicesEqual reports whether two string slices contain the same elements
+// in the same order.
+func slicesEqual(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
+
 // expectedMatches replicates searchFlights' route + day filter independently,
 // so tests stay in sync with testdata without hardcoding flight numbers.
 func expectedMatches(flights []flight, args flightBookingArgs) []flight {
@@ -458,9 +472,14 @@ func TestConfirmFlightBookingSuccess(t *testing.T) {
 	flights := loadTestFlights(t)
 	sq102 := flights[0] // SQ102 exists in testdata
 
+	names := []string{"Alice Smith", "Bob Smith"}
+	passports := []string{"P12345678", "P87654321"}
 	resp, err := confirmFlightBooking(confirmBookingArgs{
-		FlightNumber: sq102.FlightNumber,
-		Passengers:   2,
+		FlightNumber:    sq102.FlightNumber,
+		Passengers:      2,
+		Names:           names,
+		PassportNumbers: passports,
+		Date:            "2026-01-05",
 	})
 	if err != nil {
 		t.Fatalf("confirmFlightBooking success error: %v", err)
@@ -482,6 +501,15 @@ func TestConfirmFlightBookingSuccess(t *testing.T) {
 	}
 	if out.Passengers != 2 {
 		t.Errorf("passengers = %d, want 2", out.Passengers)
+	}
+	if !slicesEqual(out.Names, names) {
+		t.Errorf("names = %q, want %q", out.Names, names)
+	}
+	if !slicesEqual(out.PassportNumbers, passports) {
+		t.Errorf("passport_numbers = %q, want %q", out.PassportNumbers, passports)
+	}
+	if out.Date != "2026-01-05" {
+		t.Errorf("date = %q, want %q", out.Date, "2026-01-05")
 	}
 }
 
@@ -533,6 +561,15 @@ func TestConfirmFlightBookingErrors(t *testing.T) {
 			}
 			if out.ConfirmationCode != "" {
 				t.Errorf("confirmation_code = %q, want empty on error", out.ConfirmationCode)
+			}
+			if len(out.Names) != 0 {
+				t.Errorf("names = %q, want empty on error", out.Names)
+			}
+			if len(out.PassportNumbers) != 0 {
+				t.Errorf("passport_numbers = %q, want empty on error", out.PassportNumbers)
+			}
+			if out.Date != "" {
+				t.Errorf("date = %q, want empty on error", out.Date)
 			}
 		})
 	}
