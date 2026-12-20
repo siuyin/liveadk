@@ -5,7 +5,7 @@
 set -euo pipefail
 
 MODCACHE="${GOMODCACHE:-$(go env GOMODCACHE)}"
-ADK_VERSION="v2.9.2"
+ADK_VERSION="v2.11.0"
 ADK_DIR="$MODCACHE/google.golang.org/adk/v2@${ADK_VERSION}"
 TARGET="$ADK_DIR/internal/llminternal/googlellm/live_connection.go"
 
