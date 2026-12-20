@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # adk_patch.sh - Hot-patch google.golang.org/adk/v2 module cache so that
 # gemini-4-live audio is sent via the Audio field instead of Media.
+# Not needed with gemini-3.8-live.
 
 set -euo pipefail
 
