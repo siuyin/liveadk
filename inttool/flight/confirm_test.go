@@ -54,8 +54,8 @@ func TestRunBookingWorkflowSuccess(t *testing.T) {
 		t.Errorf("class = %q, want %q", out.Class, "Business")
 	}
 
-	// Workflow should have visited validate then confirm.
-	order := []string{nodeValidate, nodeConfirm}
+	// Workflow should have visited validate, no-fly check then confirm.
+	order := []string{nodeValidate, nodeNoFlyCheck, nodeConfirm}
 	if len(seen) != len(order) {
 		t.Errorf("onNode called %d times, want %d: %v", len(seen), len(order), seen)
 		return
@@ -164,5 +164,77 @@ func TestConfirmBookingNodeUpdatesState(t *testing.T) {
 	}
 	if !found {
 		t.Errorf("StepLog does not contain booking confirmation entry: %v", st.StepLog)
+	}
+}
+
+func TestNoFlyCheckNodeRejects(t *testing.T) {
+	flights := loadTestFlights(t)
+	sq102 := flights[0]
+
+	// NF-prefix passport should trigger a no-fly rejection.
+	st := &bookingWorkflowState{
+		Args: confirmBookingArgs{
+			FlightNumber:    sq102.FlightNumber,
+			Passengers:      1,
+			Names:           []string{"Alice Smith"},
+			PassportNumbers: []string{"NF1234567"},
+			Date:            "2026-01-05",
+		},
+	}
+	next, err := noFlyCheckNode(context.Background(), st)
+	if err != nil {
+		t.Fatalf("noFlyCheckNode error: %v", err)
+	}
+	if next != nodeReject {
+		t.Errorf("next node = %q, want %q", next, nodeReject)
+	}
+	if st.NoFlyCleared {
+		t.Errorf("NoFlyCleared = true, want false")
+	}
+
+	// Normal passport should clear.
+	st2 := &bookingWorkflowState{
+		Args: confirmBookingArgs{
+			FlightNumber:    sq102.FlightNumber,
+			Passengers:      1,
+			Names:           []string{"Alice Smith"},
+			PassportNumbers: []string{"P1234567"},
+			Date:            "2026-01-05",
+		},
+	}
+	next, err = noFlyCheckNode(context.Background(), st2)
+	if err != nil {
+		t.Fatalf("noFlyCheckNode error: %v", err)
+	}
+	if next != nodeConfirm {
+		t.Errorf("next node = %q, want %q", next, nodeConfirm)
+	}
+	if !st2.NoFlyCleared {
+		t.Errorf("NoFlyCleared = false, want true")
+	}
+}
+
+func TestConfirmBookingNodeRejects(t *testing.T) {
+	st := &bookingWorkflowState{
+		Args: confirmBookingArgs{
+			FlightNumber:    "",
+			Passengers:      1,
+			Names:           []string{"Alice Smith"},
+			PassportNumbers: []string{"P1234567"},
+			Date:            "2026-01-05",
+		},
+	}
+	next, err := confirmBookingNode(context.Background(), st)
+	if err != nil {
+		t.Fatalf("confirmBookingNode error: %v", err)
+	}
+	if next != nodeReject {
+		t.Errorf("next node = %q, want %q", next, nodeReject)
+	}
+	if !st.Rejected {
+		t.Errorf("Rejected = false, want true")
+	}
+	if !strings.HasPrefix(st.RejectionReason, "error:") {
+		t.Errorf("RejectionReason = %q, want error: prefix", st.RejectionReason)
 	}
 }

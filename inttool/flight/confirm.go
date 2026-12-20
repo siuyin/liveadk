@@ -11,9 +11,10 @@ import (
 func runBookingWorkflow(ctx context.Context, args confirmBookingArgs,
 	onNode func(node string, st *bookingWorkflowState)) (string, error) {
 	nodes := map[string]nodeFunc{
-		nodeValidate: validateBookingNode,
-		nodeConfirm:  confirmBookingNode,
-		nodeReject:   rejectBookingNode,
+		nodeValidate:   validateBookingNode,
+		nodeConfirm:    confirmBookingNode,
+		nodeNoFlyCheck: noFlyCheckNode,
+		nodeReject:     rejectBookingNode,
 	}
 
 	st := &bookingWorkflowState{Args: args}
@@ -45,10 +46,11 @@ func runBookingWorkflow(ctx context.Context, args confirmBookingArgs,
 }
 
 const (
-	nodeValidate = "validate_booking"
-	nodeConfirm  = "confirm_booking"
-	nodeReject   = "reject_booking"
-	nodeEnd      = "end"
+	nodeValidate   = "validate_booking"
+	nodeNoFlyCheck = "no_fly_check"
+	nodeConfirm    = "confirm_booking"
+	nodeReject     = "reject_booking"
+	nodeEnd        = "end"
 )
 
 type bookingWorkflowState struct {
@@ -77,7 +79,7 @@ func validateBookingNode(_ context.Context, st *bookingWorkflowState) (string, e
 		return rejectState(st, "flight "+st.Args.FlightNumber+" not found"), nil
 	}
 	st.StepLog = append(st.StepLog, "validated flight and passenger count")
-	return nodeConfirm, nil
+	return nodeNoFlyCheck, nil
 }
 
 func confirmBookingNode(_ context.Context, st *bookingWorkflowState) (string, error) {
@@ -124,4 +126,19 @@ func flightExists(flightNumber string) bool {
 		}
 	}
 	return false
+}
+
+func noFlyCheckNode(_ context.Context, st *bookingWorkflowState) (string, error) {
+	for i, passport := range st.Args.PassportNumbers {
+		p := strings.ToUpper(strings.TrimSpace(passport))
+		if strings.HasPrefix(p, "NF") {
+			st.NoFlyCleared = false
+			st.NoFlyReason = fmt.Sprintf("passport %s flagged (%s)", p, st.NoFlyReason)
+			return rejectState(st, fmt.Sprintf("no-fly list match for %s: %s", st.Args.Names[i], st.NoFlyReason)), nil
+		}
+
+	}
+	st.NoFlyCleared = true
+	st.StepLog = append(st.StepLog, "no-fly list check cleared")
+	return nodeConfirm, nil
 }
