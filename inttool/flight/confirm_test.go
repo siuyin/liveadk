@@ -260,133 +260,112 @@ func TestRunBookingWorkflowNoFlyReject(t *testing.T) {
 func TestValidateNodeRoutes(t *testing.T) {
 	flights := loadTestFlights(t)
 	sq102 := flights[0]
+
+	// Valid input proceeds to confirmation.
 	ctx := newTestSession(t)
-
-	// Valid → no_fly_check.
-	st := bookingWorkflowState{Args: confirmBookingArgs{
-		FlightNumber: sq102.FlightNumber, Passengers: 1,
-	}}
-	ev, err := runValidateNode(ctx, st, nil)
+	resp, err := runBookingWorkflow(ctx, confirmBookingArgs{
+		FlightNumber: sq102.FlightNumber,
+		Passengers:   1,
+	}, nil)
 	if err != nil {
-		t.Fatalf("runValidateNode error: %v", err)
+		t.Fatalf("runBookingWorkflow error: %v", err)
 	}
-	if len(ev.Routes) != 1 || ev.Routes[0] != nodeNoFlyCheck {
-		t.Errorf("routes = %v, want [%s]", ev.Routes, nodeNoFlyCheck)
+	var out bookingConfirmation
+	if err := json.Unmarshal([]byte(resp), &out); err != nil {
+		t.Fatalf("unmarshal: %v", err)
 	}
-	got := ev.Output.(bookingWorkflowState)
-	if !slicesEqual(got.Args.Names, st.Args.Names) {
-		t.Errorf("output state names = %v, want %v", got.Args.Names, st.Args.Names)
+	if out.BookingStatus != "flight confirmed" {
+		t.Errorf("booking_status = %q, want flight confirmed", out.BookingStatus)
 	}
 
-	// Empty flight number → reject.
-	st2 := bookingWorkflowState{Args: confirmBookingArgs{FlightNumber: "  ", Passengers: 1}}
-	ev2, err := runValidateNode(ctx, st2, nil)
+	// Empty flight number is rejected at validate.
+	ctx2 := newTestSession(t)
+	resp2, err := runBookingWorkflow(ctx2, confirmBookingArgs{FlightNumber: "  ", Passengers: 1}, nil)
 	if err != nil {
-		t.Fatalf("runValidateNode error: %v", err)
+		t.Fatalf("runBookingWorkflow error: %v", err)
 	}
-	if len(ev2.Routes) != 1 || ev2.Routes[0] != nodeReject {
-		t.Errorf("routes = %v, want [%s]", ev2.Routes, nodeReject)
+	var out2 bookingConfirmation
+	if err := json.Unmarshal([]byte(resp2), &out2); err != nil {
+		t.Fatalf("unmarshal: %v", err)
 	}
-	got2 := ev2.Output.(bookingWorkflowState)
-	if !got2.Rejected {
-		t.Errorf("Rejected = false, want true")
+	if !strings.Contains(out2.BookingStatus, "rejected") {
+		t.Errorf("booking_status = %q, want rejected", out2.BookingStatus)
 	}
-	if got2.RejectionReason != "flight number is required" {
-		t.Errorf("RejectionReason = %q, want %q", got2.RejectionReason, "flight number is required")
+	if out2.ConfirmationCode != "" {
+		t.Errorf("confirmation_code = %q, want empty on rejection", out2.ConfirmationCode)
 	}
 }
 
 func TestNoFlyCheckNodeRoutes(t *testing.T) {
 	flights := loadTestFlights(t)
 	sq102 := flights[0]
-	ctx := newTestSession(t)
 
-	// NF passport → reject.
-	st := bookingWorkflowState{Args: confirmBookingArgs{
+	// NF passport → rejected at no-fly-check.
+	ctx := newTestSession(t)
+	resp, err := runBookingWorkflow(ctx, confirmBookingArgs{
 		FlightNumber:    sq102.FlightNumber,
 		Passengers:      1,
 		Names:           []string{"Alice Smith"},
 		PassportNumbers: []string{"NF1234567"},
-	}}
-	ev, err := runNoFlyCheckNode(ctx, st, nil)
+	}, nil)
 	if err != nil {
-		t.Fatalf("runNoFlyCheckNode error: %v", err)
+		t.Fatalf("runBookingWorkflow error: %v", err)
 	}
-	if len(ev.Routes) != 1 || ev.Routes[0] != nodeReject {
-		t.Errorf("routes = %v, want [%s]", ev.Routes, nodeReject)
+	var out bookingConfirmation
+	if err := json.Unmarshal([]byte(resp), &out); err != nil {
+		t.Fatalf("unmarshal: %v", err)
 	}
-	got := ev.Output.(bookingWorkflowState)
-	if got.NoFlyCleared {
-		t.Errorf("NoFlyCleared = true, want false")
+	if !strings.Contains(out.BookingStatus, "rejected") {
+		t.Errorf("booking_status = %q, want rejected", out.BookingStatus)
 	}
 
-	// Clean passport → confirm.
-	st2 := bookingWorkflowState{Args: confirmBookingArgs{
+	// Clean passport → confirmed.
+	ctx2 := newTestSession(t)
+	resp2, err := runBookingWorkflow(ctx2, confirmBookingArgs{
 		FlightNumber:    sq102.FlightNumber,
 		Passengers:      1,
+		Names:           []string{"Alice Smith"},
 		PassportNumbers: []string{"P1234567"},
-	}}
-	ev2, err := runNoFlyCheckNode(ctx, st2, nil)
+	}, nil)
 	if err != nil {
-		t.Fatalf("runNoFlyCheckNode error: %v", err)
+		t.Fatalf("runBookingWorkflow error: %v", err)
 	}
-	if len(ev2.Routes) != 1 || ev2.Routes[0] != nodeConfirm {
-		t.Errorf("routes = %v, want [%s]", ev2.Routes, nodeConfirm)
+	var out2 bookingConfirmation
+	if err := json.Unmarshal([]byte(resp2), &out2); err != nil {
+		t.Fatalf("unmarshal: %v", err)
 	}
-	got2 := ev2.Output.(bookingWorkflowState)
-	if !got2.NoFlyCleared {
-		t.Errorf("NoFlyCleared = false, want true")
+	if out2.BookingStatus != "flight confirmed" {
+		t.Errorf("booking_status = %q, want flight confirmed", out2.BookingStatus)
 	}
 }
 
 func TestConfirmNodeRoutes(t *testing.T) {
 	flights := loadTestFlights(t)
 	sq102 := flights[0]
-	ctx := newTestSession(t)
 
-	// Success → end.
-	st := bookingWorkflowState{Args: confirmBookingArgs{
+	// Valid input → confirmed.
+	ctx := newTestSession(t)
+	resp, err := runBookingWorkflow(ctx, confirmBookingArgs{
 		FlightNumber:    sq102.FlightNumber,
 		Passengers:      1,
 		Names:           []string{"Alice Smith"},
 		PassportNumbers: []string{"P1234567"},
 		Date:            "2026-01-05",
 		Class:           "Business",
-	}}
-	ev, err := runConfirmNode(ctx, st, nil)
+	}, nil)
 	if err != nil {
-		t.Fatalf("runConfirmNode error: %v", err)
+		t.Fatalf("runBookingWorkflow error: %v", err)
 	}
-	if len(ev.Routes) != 1 || ev.Routes[0] != nodeEnd {
-		t.Errorf("routes = %v, want [%s]", ev.Routes, nodeEnd)
+	var out bookingConfirmation
+	if err := json.Unmarshal([]byte(resp), &out); err != nil {
+		t.Fatalf("unmarshal: %v", err)
 	}
-	got := ev.Output.(bookingWorkflowState)
-	if got.Confirmation.BookingStatus != "flight confirmed" {
-		t.Errorf("status = %q, want flight confirmed", got.Confirmation.BookingStatus)
+	if out.BookingStatus != "flight confirmed" {
+		t.Errorf("booking_status = %q, want flight confirmed", out.BookingStatus)
 	}
-	codeRe := regexp.MustCompile(`^ADK-[A-Z0-9]{6}$`)
-	if !codeRe.MatchString(got.Confirmation.ConfirmationCode) {
-		t.Errorf("code = %q, want ADK-XXXXXX", got.Confirmation.ConfirmationCode)
-	}
-
-	// Booking error → reject.
-	st2 := bookingWorkflowState{Args: confirmBookingArgs{
-		FlightNumber:    "",
-		Passengers:      1,
-		Names:           []string{"Alice Smith"},
-		PassportNumbers: []string{"P1234567"},
-		Date:            "2026-01-05",
-	}}
-	ev2, err := runConfirmNode(ctx, st2, nil)
-	if err != nil {
-		t.Fatalf("runConfirmNode error: %v", err)
-	}
-	if len(ev2.Routes) != 1 || ev2.Routes[0] != nodeReject {
-		t.Errorf("routes = %v, want [%s]", ev2.Routes, nodeReject)
-	}
-	got2 := ev2.Output.(bookingWorkflowState)
-	if !got2.Rejected {
-		t.Errorf("Rejected = false, want true")
+	codeRe := regexp.MustCompile("^ADK-[A-Z0-9]{6}$")
+	if !codeRe.MatchString(out.ConfirmationCode) {
+		t.Errorf("confirmation_code = %q, want ADK-XXXXXX", out.ConfirmationCode)
 	}
 }
 
