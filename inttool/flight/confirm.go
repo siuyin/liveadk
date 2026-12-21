@@ -11,8 +11,15 @@ import (
 	"google.golang.org/adk/v2/workflow"
 )
 
+// nodeTraceFunc is an optional observability callback invoked when a workflow
+// node completes. Production passes nil; tests use it to assert node order.
+type nodeTraceFunc func(node string, st *bookingWorkflowState)
+
+// runBookingWorkflow runs the booking confirmation workflow and returns the
+// terminal confirmation as a JSON string. trace is an optional side-channel
+// callback that fires when each node completes; it does not affect output.
 func runBookingWorkflow(ctx agent.Context, args confirmBookingArgs,
-	onNode func(node string, st *bookingWorkflowState)) (string, error) {
+	trace nodeTraceFunc) (string, error) {
 
 	st := bookingWorkflowState{Args: args}
 
@@ -41,8 +48,8 @@ func runBookingWorkflow(ctx agent.Context, args confirmBookingArgs,
 				st.RejectionReason = rejectReason
 				st.StepLog = append(st.StepLog, "rejected: "+rejectReason)
 			}
-			if onNode != nil {
-				onNode(nodeValidate, &st)
+			if trace != nil {
+				trace(nodeValidate, &st)
 			}
 			log.Printf("booking workflow node=%s next=%s", nodeValidate, next)
 			ev := session.NewEvent(ctx, ctx.InvocationID())
@@ -86,8 +93,8 @@ func runBookingWorkflow(ctx agent.Context, args confirmBookingArgs,
 				st.RejectionReason = rejectReason
 				st.StepLog = append(st.StepLog, "rejected: "+rejectReason)
 			}
-			if onNode != nil {
-				onNode(nodeNoFlyCheck, &st)
+			if trace != nil {
+				trace(nodeNoFlyCheck, &st)
 			}
 			log.Printf("booking workflow node=%s next=%s", nodeNoFlyCheck, next)
 			ev := session.NewEvent(ctx, ctx.InvocationID())
@@ -129,8 +136,8 @@ func runBookingWorkflow(ctx agent.Context, args confirmBookingArgs,
 			if rejectReason == "" {
 				st.StepLog = append(st.StepLog, "booking confirmed: "+st.Confirmation.ConfirmationCode)
 			}
-			if onNode != nil {
-				onNode(nodeConfirm, &st)
+			if trace != nil {
+				trace(nodeConfirm, &st)
 			}
 			log.Printf("booking workflow node=%s next=%s", nodeConfirm, next)
 			ev := session.NewEvent(ctx, ctx.InvocationID())
@@ -150,7 +157,7 @@ func runBookingWorkflow(ctx agent.Context, args confirmBookingArgs,
 	rejectNode := workflow.NewFunctionNode[any, any](
 		nodeReject,
 		func(ctx agent.Context, input any) (any, error) {
-			return runRejectNode(ctx, input, onNode)
+			return runRejectNode(ctx, input, trace)
 		},
 		workflow.NodeConfig{},
 	)
@@ -225,7 +232,7 @@ func asState(input any) (bookingWorkflowState, bool) {
 
 // Linear node (single successor): returns state directly; FunctionNode wraps
 // it as event Output with no Routes, so the unconditional edge fires.
-func runRejectNode(ctx agent.InvocationContext, input any, onNode func(node string, st *bookingWorkflowState)) (bookingWorkflowState, error) {
+func runRejectNode(ctx agent.InvocationContext, input any, trace nodeTraceFunc) (bookingWorkflowState, error) {
 	st, ok := asState(input)
 	if !ok {
 		return bookingWorkflowState{}, fmt.Errorf("reject node: expected bookingWorkflowState input, got %T", input)
@@ -238,8 +245,8 @@ func runRejectNode(ctx agent.InvocationContext, input any, onNode func(node stri
 		PassportNumbers: st.Args.PassportNumbers,
 		Date:            st.Args.Date,
 	}
-	if onNode != nil {
-		onNode(nodeReject, &st)
+	if trace != nil {
+		trace(nodeReject, &st)
 	}
 	log.Printf("booking workflow node=%s next=%s", nodeReject, nodeEnd)
 	return st, nil
